@@ -38,6 +38,7 @@ public class ConversationWebView : Components.WebView {
 
 
     private bool scrolls_internally = false;
+    private string? find_term = null;
 
     /** Emitted when the user clicks on a link with deceptive text. */
     public signal void deceptive_link_clicked(
@@ -127,6 +128,7 @@ public class ConversationWebView : Components.WebView {
                                              GLib.Cancellable cancellable)
         throws GLib.IOError.CANCELLED {
         WebKit.FindController controller = get_find_controller();
+        this.find_term = Convey.Collection.first(terms);
 
         // Remove existing highlights
         controller.search_finish();
@@ -187,7 +189,31 @@ public class ConversationWebView : Components.WebView {
      * Unmarks any search terms highlighted in the message view.
      */
     public void unmark_search_terms() {
+        this.find_term = null;
         get_find_controller().search_finish();
+    }
+
+    /**
+     * Selects the next or previous highlighted search term.
+     *
+     * Returns the match's y position in widget pixels, or -1 if none.
+     */
+    public async int find_match(bool backwards, bool from_edge)
+        throws GLib.Error {
+        if (this.find_term == null) {
+            return -1;
+        }
+        int? y = yield call_returning<int?>(
+            Util.JS.callable("findMatch")
+                .string(this.find_term)
+                .bool(backwards)
+                .bool(from_edge),
+            null
+        );
+        if (y == null || y < 0) {
+            return -1;
+        }
+        return (int) (y * this.zoom_level * get_text_scale());
     }
 
     public override void measure(Gtk.Orientation orientation,

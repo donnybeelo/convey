@@ -109,6 +109,9 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
         // Cancellable used when highlighting search matches
         private GLib.Cancellable highlight_cancellable = new GLib.Cancellable();
 
+        // Message containing the currently selected search match
+        private weak ConversationMessage? current_match = null;
+
 
         /** Fired when the number of matching emails has changed. */
         public signal void matches_updated(uint matches);
@@ -213,10 +216,52 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
             }
         }
 
+        /**
+         * Selects and scrolls to the next or previous search match.
+         */
+        public async void show_match(bool backwards) {
+            var messages = new Gee.ArrayList<ConversationMessage>();
+            for (int i = 0; true; i++) {
+                var row = this.list.listbox.get_row_at_index(i);
+                if (row == null)
+                    break;
+                var email_row = row as EmailRow;
+                if (email_row != null && email_row.is_search_match) {
+                    foreach (ConversationMessage message in email_row.view) {
+                        if (backwards) {
+                            messages.insert(0, message);
+                        } else {
+                            messages.add(message);
+                        }
+                    }
+                }
+            }
+
+            int count = messages.size;
+            int start = messages.index_of(this.current_match);
+            if (start >= 0) {
+                int y = yield messages[start].find_match(backwards, false);
+                if (y >= 0) {
+                    this.list.scroll_to_match(messages[start], y);
+                    return;
+                }
+            }
+            for (int i = 1; i <= count; i++) {
+                var message = messages[(start + i + count) % count];
+                int y = yield message.find_match(backwards, true);
+                if (y >= 0) {
+                    this.current_match = message;
+                    this.list.scroll_to_match(message, y);
+                    return;
+                }
+            }
+        }
+
         public void cancel() {
             this.highlight_cancellable.cancel();
             this.highlight_cancellable = new Cancellable();
             this.terms = null;
+            this.current_match = null;
             this.matches_found = 0;
             notify_matches_updated();
         }
@@ -1313,6 +1358,17 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
         // glides into place rather than snapping.
         this.scroll_animation = Util.Gtk.animate_adjustment(
             this.listbox, this.listbox.get_adjustment(), y
+        );
+    }
+
+    private void scroll_to_match(ConversationMessage message, int y) {
+        double x = 0, list_y = 0;
+        message.web_view_translate_coordinates(
+            this.listbox, 0, y, out x, out list_y
+        );
+        Gtk.Adjustment adjustment = this.listbox.get_adjustment();
+        this.scroll_animation = Util.Gtk.animate_adjustment(
+            this.listbox, adjustment, list_y - adjustment.page_size / 2
         );
     }
 

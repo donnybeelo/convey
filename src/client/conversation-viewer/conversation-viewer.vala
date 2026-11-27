@@ -505,15 +505,15 @@ public class ConversationViewer : Adw.Bin, Convey.BaseInterface {
 
     [GtkCallback]
     private void on_find_next(Gtk.Widget entry) {
-         if (this.current_list != null) {
-             //this.current_list.show_prev_search_term();
-         }
+        if (this.current_list != null) {
+            this.current_list.search.show_match.begin(false);
+        }
     }
 
     [GtkCallback]
     private void on_find_prev(Gtk.Widget entry) {
         if (this.current_list != null) {
-            //this.current_list.show_next_search_term();
+            this.current_list.search.show_match.begin(true);
         }
     }
 

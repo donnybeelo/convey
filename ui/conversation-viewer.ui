@@ -66,6 +66,9 @@
                                     <property name="width_chars">12</property>
                                     <property name="hexpand">True</property>
                                     <signal name="search-changed" handler="on_find_text_changed" swapped="no"/>
+                                    <signal name="activate" handler="on_find_next" swapped="no"/>
+                                    <signal name="next-match" handler="on_find_next" swapped="no"/>
+                                    <signal name="previous-match" handler="on_find_prev" swapped="no"/>
                                   </object>
                                 </child>
                                 <child>
@@ -83,7 +86,7 @@
                                     <property name="receives_default">True</property>
                                     <property name="icon_name">go-down-symbolic</property>
                                     <property name="tooltip_text" translatable="yes">Find the next occurrence of the search string.</property>
-                                    <signal name="activate" handler="on_find_next" swapped="no"/>
+                                    <signal name="clicked" handler="on_find_next" swapped="no"/>
                                   </object>
                                 </child>
                                 <style>

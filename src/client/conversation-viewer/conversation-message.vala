@@ -1213,6 +1213,23 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
     }
 
     /**
+     * Selects the next or previous search term in the message body.
+     *
+     * Returns the match's y position in the body, or -1 if none.
+     */
+    internal async int find_match(bool backwards, bool from_edge) {
+        if (this.web_view == null) {
+            return -1;
+        }
+        try {
+            return yield this.web_view.find_match(backwards, from_edge);
+        } catch (GLib.Error err) {
+            debug("Failed to find search term: %s", err.message);
+            return -1;
+        }
+    }
+
+    /**
      * Disables highlighting of any search terms in the message view.
      */
     public void unmark_search_terms() {

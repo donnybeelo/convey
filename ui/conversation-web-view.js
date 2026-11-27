@@ -54,6 +54,27 @@ ConversationPageState.prototype = {
     scrollToY: function(y) {
         window.scrollTo(window.scrollX, y);
     },
+    findMatch: function(text, backwards, fromEdge) {
+        let selection = window.getSelection();
+        if (fromEdge) {
+            let range = document.createRange();
+            range.selectNodeContents(document.body);
+            range.collapse(!backwards);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+        let x = window.scrollX;
+        let y = window.scrollY;
+        let found = window.find(text, false, backwards, false, false, false, false);
+        window.scrollTo(x, y);
+        if (!found || selection.rangeCount == 0) {
+            selection.removeAllRanges();
+            return -1;
+        }
+        return Math.round(
+            selection.getRangeAt(0).getBoundingClientRect().top + y
+        );
+    },
     autoZoom: function() {
         if (!this.isLoaded) {
             return;
