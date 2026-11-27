@@ -37,10 +37,7 @@ public class ConversationWebView : Components.WebView {
     }
 
 
-    public bool is_truncated { get; private set; default = false; }
-
     private bool scrolls_internally = false;
-    private double max_page_height = 0;
 
     /** Emitted when the user clicks on a link with deceptive text. */
     public signal void deceptive_link_clicked(
@@ -199,29 +196,16 @@ public class ConversationWebView : Components.WebView {
                                  out int natural,
                                  out int minimum_baseline,
                                  out int natural_baseline) {
-        if (orientation == Gtk.Orientation.HORIZONTAL) {
-            // We always want the view to be sized according to the available
-            // space in the parent, not by the width of the web view.
-            minimum = natural = 0;
-        } else if (this.scrolls_internally) {
-            minimum = natural = 0;
-        } else {
-            int height = int.min(this.preferred_height, max_height());
-            minimum = natural = height;
-        }
-
+        minimum = natural = 0;
         minimum_baseline = natural_baseline = -1;
     }
 
-    private int max_height() {
-        const uint max_pixels = 8 * 1024 * 1024;
-        const int max_texture_size = 16384;
-        int height = max_texture_size / get_scale_factor();
-        int width = get_width();
-        if (width > 0) {
-            height = int.min(height, (int) (max_pixels / width));
-        }
-        return height;
+    internal void scroll_to(int y) {
+        call_js(
+            Util.JS.callable("scrollToY").double(
+                y / (this.zoom_level * get_text_scale())
+            )
+        );
     }
 
     protected override void scroll_zoom(bool increase) {
@@ -239,20 +223,6 @@ public class ConversationWebView : Components.WebView {
                 () => call_js(Util.JS.callable("disableScrolling"))
             );
         }
-
-        this.notify["preferred-height"].connect(() => {
-            this.is_truncated = this.preferred_height > max_height();
-            queue_resize();
-            double max_page_height =
-                max_height() * 0.98 / (this.zoom_level * get_text_scale());
-            if (!this.scrolls_internally &&
-                max_page_height != this.max_page_height) {
-                this.max_page_height = max_page_height;
-                call_js(
-                    Util.JS.callable("fitToHeight").double(max_page_height)
-                );
-            }
-        });
 
         // Unless standalone, the view is allocated its full content
         // height so it never scrolls internally. Drop WebKit's own scroll
@@ -366,4 +336,109 @@ public class ConversationWebView : Components.WebView {
         );
     }
 
+}
+
+
+/**
+ * Reserves a message body's full height but only shows a screen-sized
+ * slice of the web view, moved and scrolled to follow the visible area.
+ */
+public class ConversationWebViewport : Gtk.Widget {
+
+    public ConversationWebView web_view { get; private set; }
+
+    private Gtk.ScrolledWindow? scroller = null;
+    private int top = 0;
+    private int slice = 0;
+    private int scrolled_to = -1;
+
+    public ConversationWebViewport(ConversationWebView web_view) {
+        this.web_view = web_view;
+        web_view.set_parent(this);
+        web_view.notify["preferred-height"].connect(() => {
+            this.scrolled_to = -1;
+            queue_resize();
+        });
+    }
+
+    public override void dispose() {
+        if (this.web_view != null) {
+            this.web_view.unparent();
+            this.web_view = null;
+        }
+        base.dispose();
+    }
+
+    public override void map() {
+        base.map();
+        this.scroller = get_ancestor(
+            typeof(Gtk.ScrolledWindow)
+        ) as Gtk.ScrolledWindow;
+        if (this.scroller != null) {
+            this.scroller.vadjustment.value_changed.connect(queue_allocate);
+        }
+    }
+
+    public override void unmap() {
+        if (this.scroller != null) {
+            this.scroller.vadjustment.value_changed.disconnect(queue_allocate);
+            this.scroller = null;
+        }
+        base.unmap();
+    }
+
+    public override void measure(Gtk.Orientation orientation,
+                                 int for_size,
+                                 out int minimum,
+                                 out int natural,
+                                 out int minimum_baseline,
+                                 out int natural_baseline) {
+        this.web_view.measure(orientation, for_size, null, null, null, null);
+        minimum = natural = (orientation == VERTICAL)
+            ? this.web_view.preferred_height
+            : 0;
+        minimum_baseline = natural_baseline = -1;
+    }
+
+    public override void size_allocate(int width, int height, int baseline) {
+        int screen = height;
+        int visible_top = 0;
+        Graphene.Point point = { 0, 0 };
+        if (this.scroller != null &&
+            compute_point(this.scroller, { 0, 0 }, out point)) {
+            screen = this.scroller.get_height();
+            visible_top = (int) (-point.y);
+        }
+        visible_top = visible_top.clamp(0, height);
+        int visible_bottom = int.min(height, visible_top + screen);
+
+        int max_slice = max_slice_height(width);
+        int slice = int.min(height, int.min(screen * 2, max_slice));
+        if (visible_top < this.top ||
+            visible_bottom > this.top + this.slice ||
+            slice != this.slice) {
+            int centre = (visible_top + visible_bottom - slice) / 2;
+            this.top = centre.clamp(0, int.max(0, height - slice));
+            this.slice = slice;
+        }
+
+        this.web_view.allocate(
+            width, this.slice, -1,
+            new Gsk.Transform().translate({ 0, this.top })
+        );
+        if (this.top != this.scrolled_to) {
+            this.scrolled_to = this.top;
+            this.web_view.scroll_to(this.top);
+        }
+    }
+
+    private int max_slice_height(int width) {
+        const uint max_pixels = 8 * 1024 * 1024;
+        const int max_texture_size = 16384;
+        int height = max_texture_size / get_scale_factor();
+        if (width > 0) {
+            height = int.min(height, (int) (max_pixels / width));
+        }
+        return height;
+    }
 }

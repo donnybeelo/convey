@@ -338,6 +338,7 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
 
     /** HTML view that displays the message body. */
     private ConversationWebView? web_view { get; private set; }
+    private ConversationWebViewport? web_viewport = null;
 
     // The message headers represented by this view
     private Convey.EmailHeaderSet headers;
@@ -391,7 +392,6 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
     [GtkChild] private unowned Gtk.ProgressBar body_progress;
 
     private Components.InfoBar? remote_images_info_bar = null;
-    private Components.InfoBar? truncated_info_bar = null;
     private Components.InfoBar? autocrypt_info_bar = null;
     private string? body_html = null;
 
@@ -661,13 +661,12 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
         this.web_view.notify["has-selection"].connect(on_selection_changed);
         this.web_view.resource_load_started.connect(on_resource_load_started);
         this.web_view.remote_resource_load_blocked.connect(on_remote_resources_blocked);
-        this.web_view.notify["is-truncated"].connect(on_truncated_changed);
         this.web_view.internal_resource_loaded.connect(trigger_internal_resource_loaded);
         this.web_view.content_loaded.connect(trigger_content_loaded);
-        this.web_view.set_hexpand(true);
-        this.web_view.set_vexpand(true);
-        this.web_view.show();
-        this.body_container.append(this.web_view);
+        this.web_viewport = new ConversationWebViewport(this.web_view);
+        this.web_viewport.set_hexpand(true);
+        this.web_viewport.set_vexpand(true);
+        this.body_container.append(this.web_viewport);
         add_action(ACTION_COPY_SELECTION, false).activate.connect(() => {
                 web_view.copy_clipboard();
             });
@@ -749,7 +748,7 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
         if (this.web_view == null)
             initialize_web_view();
         Graphene.Point point;
-        this.web_view.compute_point(widget, { (float) x, (float) anchor_y }, out point);
+        this.web_viewport.compute_point(widget, { (float) x, (float) anchor_y }, out point);
         x1 = point.x;
         y1 = point.y;
     }
@@ -858,7 +857,7 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
     public int web_view_get_allocated_height() {
         if (this.web_view == null)
             initialize_web_view();
-        return web_view.get_height();
+        return this.web_viewport.get_height();
     }
 
     /**
@@ -1456,13 +1455,13 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
 
         if (placeholder != null) {
             this.body_placeholder = placeholder;
-            if (this.web_view != null)
-                this.web_view.hide();
+            if (this.web_viewport != null)
+                this.web_viewport.hide();
             this.body_container.append(placeholder);
             show_message_body(true);
         } else {
-            if (this.web_view != null)
-                this.web_view.show();
+            if (this.web_viewport != null)
+                this.web_viewport.show();
         }
     }
 
@@ -1698,27 +1697,6 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
     private void on_selection_changed() {
         set_action_enabled(ACTION_COPY_SELECTION, this.web_view.has_selection);
         selection_changed(this.web_view.has_selection);
-    }
-
-    private void on_truncated_changed() {
-        if (this.web_view.is_truncated && this.truncated_info_bar == null) {
-            this.truncated_info_bar = new Components.InfoBar(
-                // Translators: Info bar status message
-                _("Message too long to show in full"),
-                // Translators: Info bar description
-                _("Open it in a separate window to read the rest of the message")
-            );
-            this.truncated_info_bar.add_button(
-                // Translators: Info bar button label
-                _("Open in Window"), 1
-            );
-            this.truncated_info_bar.response.connect(() => open_in_window());
-            this.info_bars.add(this.truncated_info_bar);
-        } else if (!this.web_view.is_truncated &&
-                   this.truncated_info_bar != null) {
-            this.info_bars.remove(this.truncated_info_bar);
-            this.truncated_info_bar = null;
-        }
     }
 
     internal void open_in_window() {

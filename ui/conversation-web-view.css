@@ -26,13 +26,6 @@
   transform-origin: var(--convey-origin) !important;
 }
 
-.convey-photo-fit img[data-convey-photo] {
-  max-width: var(--convey-photo-max) !important;
-  height: auto !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
-}
-
 .convey-no-scroll {
   overflow: hidden !important;
 }

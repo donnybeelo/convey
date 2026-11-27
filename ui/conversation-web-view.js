@@ -48,48 +48,11 @@ ConversationPageState.prototype = {
             document.documentElement.getBoundingClientRect().height
         );
     },
-    fitToHeight: function(maxHeight) {
-        this.maxHeight = maxHeight;
-        this.autoZoom();
-    },
-    fitPhotos: function(measure, fits) {
-        let root = document.documentElement;
-        let widest = 0;
-        for (const img of document.images) {
-            let rect = img.getBoundingClientRect();
-            if (rect.width >= 120 && rect.height >= 60 &&
-                rect.width <= rect.height * 2.5) {
-                img.setAttribute("data-convey-photo", "");
-                widest = Math.max(widest, rect.width);
-            } else {
-                img.removeAttribute("data-convey-photo");
-            }
-        }
-        let setMax = (width) => root.style.setProperty(
-            "--convey-photo-max", width + "px"
-        );
-        let low = 80;
-        root.classList.add("convey-photo-fit");
-        setMax(low);
-        if (widest <= low || !fits(measure())) {
-            root.classList.remove("convey-photo-fit");
-            return measure();
-        }
-        let high = widest;
-        while (high - low > 4) {
-            let mid = (low + high) / 2;
-            setMax(mid);
-            if (fits(measure())) {
-                low = mid;
-            } else {
-                high = mid;
-            }
-        }
-        setMax(low);
-        return measure();
-    },
     disableScrolling: function() {
         document.documentElement.classList.add("convey-no-scroll");
+    },
+    scrollToY: function(y) {
+        window.scrollTo(window.scrollX, y);
     },
     autoZoom: function() {
         if (!this.isLoaded) {
@@ -99,7 +62,7 @@ ConversationPageState.prototype = {
         let body = document.body;
         root.classList.add("convey-auto-zoom");
         root.classList.remove(
-            "convey-layout", "convey-zoomed", "convey-sized", "convey-photo-fit"
+            "convey-layout", "convey-zoomed", "convey-sized"
         );
 
         let style = getComputedStyle(body);
@@ -129,18 +92,8 @@ ConversationPageState.prototype = {
             return Math.max(0, height);
         };
         let bodyHeight = measure();
-        let outside = body.getBoundingClientRect().top + marginBottom;
-        let fits = (height) => outside + height * zoom <= this.maxHeight;
-        if (this.maxHeight && !fits(bodyHeight)) {
-            bodyHeight = this.fitPhotos(measure, fits);
-            if (!fits(bodyHeight)) {
-                zoom = Math.min(
-                    zoom,
-                    Math.max(0.3, (this.maxHeight - outside) / bodyHeight)
-                );
-            }
-        }
-
+        let outside = body.getBoundingClientRect().top + window.scrollY +
+            marginBottom;
         if (zoom < 0.999) {
             let shift = Math.max(
                 0, (viewport - marginLeft - marginRight - width * zoom) / 2
