@@ -330,6 +330,8 @@ public class Application.MainWindow :
     [GtkChild] private unowned Adw.WindowTitle conversation_list_title;
     [GtkChild] private unowned Gtk.Box conversation_list_box;
     [GtkChild] private unowned Gtk.Revealer conversation_list_actions_revealer;
+    [GtkChild] private unowned Gtk.Button compose_new_message_button;
+    [GtkChild] private unowned Gtk.Button selection_remove_button;
     [GtkChild] private unowned Components.ConversationActions conversation_list_actions;
     [GtkChild] private unowned Components.ConversationActions conversation_viewer_actions;
 
@@ -1685,15 +1687,34 @@ public class Application.MainWindow :
             this.conversation_viewer.conversation_find_bar, "search-mode-enabled",
             SYNC_CREATE | BIDIRECTIONAL
         );
-        this.conversation_list_selection_button.notify["active"].connect(
-            (obj, pspec) => {
-                // Only show revealer with bottom actions in narrow mode
-                if (this.conversation_list_view.selection_mode_enabled)
-                    this.conversation_list_actions_revealer.reveal_child = (
-                        this.inner_view.collapsed);
-                else
-                    this.conversation_list_actions_revealer.reveal_child = false;
-            }
+        this.conversation_list_view.bind_property(
+            "selection-mode-enabled",
+            this.conversation_list_actions_revealer, "reveal-child",
+            SYNC_CREATE
+        );
+        this.conversation_list_view.bind_property(
+            "selection-mode-enabled",
+            this.selection_remove_button, "visible",
+            SYNC_CREATE
+        );
+        this.conversation_list_view.bind_property(
+            "selection-mode-enabled",
+            this.compose_new_message_button, "visible",
+            SYNC_CREATE | INVERT_BOOLEAN
+        );
+        this.conversation_list_view.bind_property(
+            "selection-mode-enabled",
+            this.conversation_viewer.headerbar.left_actions, "sensitive",
+            SYNC_CREATE | INVERT_BOOLEAN
+        );
+        this.conversation_list_view.bind_property(
+            "selection-mode-enabled",
+            this.conversation_viewer.headerbar.right_actions, "sensitive",
+            SYNC_CREATE | INVERT_BOOLEAN
+        );
+        this.conversation_list_actions.star_clicked.connect(on_selection_star_clicked);
+        this.conversation_list_actions.select_all_clicked.connect(
+            () => this.conversation_list_view.select_all()
         );
 
         progress_monitor.start.connect(() => headerbar_push_busy());
@@ -2465,7 +2486,6 @@ public class Application.MainWindow :
         // keying off outer_view (the folder list) here would wrongly
         // defer at intermediate widths where the viewer is visible.
         bool viewer_is_separate_page = this.inner_view.collapsed;
-        bool folded = this.outer_view.collapsed;
 
         // If the viewer is a separate page, selection is handled by activate
         if (selected.size > 1 || !viewer_is_separate_page) {
@@ -2488,13 +2508,30 @@ public class Application.MainWindow :
             }
         }
 
-        if (this.conversation_list_view.selection_mode_enabled) {
-            if (selected.size > 0) {
-                this.conversation_list_actions_revealer.reveal_child = folded;
+        update_selection_star();
+    }
+
+    private void update_selection_star() {
+        bool any_starred = false;
+        bool all_starred = true;
+        foreach (var conversation in this.conversation_list_view.selected) {
+            if (conversation.is_flagged()) {
+                any_starred = true;
             } else {
-                this.conversation_list_actions_revealer.reveal_child = false;
+                all_starred = false;
             }
         }
+        this.conversation_list_actions.update_star(
+            any_starred, any_starred && all_starred
+        );
+    }
+
+    private void on_selection_star_clicked() {
+        bool star = !this.conversation_list_actions.all_starred;
+        mark_conversations(
+            this.conversation_list_view.selected, Convey.EmailFlags.FLAGGED, star
+        );
+        this.conversation_list_actions.update_star(star, star);
     }
 
     private void on_conversation_activated(Convey.App.Conversation activated, uint button) {
@@ -2675,6 +2712,14 @@ public class Application.MainWindow :
             mode = DELETE;
         }
         this.conversation_list_actions.update_trash_button(mode, trash_supported);
+        Components.ConversationActions.configure_remove_button(
+            this.selection_remove_button, mode, this.conversation_list_view.selected.size
+        );
+        if (mode == DELETE) {
+            this.selection_remove_button.add_css_class("destructive-action");
+        } else {
+            this.selection_remove_button.remove_css_class("destructive-action");
+        }
         this.conversation_viewer.headerbar.left_actions.update_trash_button(mode, trash_supported);
         this.conversation_viewer.headerbar.right_actions.update_trash_button(mode, trash_supported);
     }

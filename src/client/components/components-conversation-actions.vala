@@ -44,7 +44,9 @@ public class Components.ConversationActions : Gtk.Box {
         set { this.reply_all_button.visible = !value; }
     }
 
-    public bool pack_justified { get; construct; }
+    public bool selection_bar { get; construct; }
+
+    public bool all_starred { get; private set; default = false; }
 
     public bool compact { get; set; default = false; }
 
@@ -91,6 +93,8 @@ public class Components.ConversationActions : Gtk.Box {
 
     [GtkChild] private unowned Gtk.Box action_buttons;
     [GtkChild] private unowned Gtk.Button trash_delete_button;
+    [GtkChild] private unowned Gtk.Button star_button;
+    [GtkChild] private unowned Gtk.Button select_all_button;
 
     private RemoveMode remove_mode = TRASH;
     private bool trash_supported = true;
@@ -129,10 +133,11 @@ public class Components.ConversationActions : Gtk.Box {
                 mark_message_button_toggled();
         });
 
-        if (this.pack_justified) {
-            this.action_buttons.hexpand = true;
-            this.action_buttons.halign = END;
-        }
+        this.star_button.visible = this.selection_bar;
+        this.star_button.clicked.connect(() => star_clicked());
+        this.trash_delete_button.visible = !this.selection_bar;
+        this.select_all_button.visible = this.selection_bar;
+        this.select_all_button.clicked.connect(() => select_all_clicked());
     }
 
     public void init(Application.Configuration config) {
@@ -214,8 +219,73 @@ public class Components.ConversationActions : Gtk.Box {
         update_conversation_buttons();
     }
 
+    public void update_star(bool any_starred, bool all_starred) {
+        this.all_starred = all_starred;
+        if (all_starred) {
+            this.star_button.icon_name = "starred-symbolic";
+            this.star_button.tooltip_text = _("Unstar");
+        } else {
+            this.star_button.icon_name = (
+                any_starred ? "semi-starred-symbolic" : "non-starred-symbolic"
+            );
+            this.star_button.tooltip_text = _("Star");
+        }
+    }
+
+    public static void configure_remove_button(Gtk.Button button,
+                                               RemoveMode mode,
+                                               int count,
+                                               string? action = null) {
+        switch (mode) {
+        case ARCHIVE:
+            button.icon_name = "mail-archive-symbolic";
+            button.tooltip_text = ngettext(
+                "Archive conversation",
+                "Archive conversations",
+                count
+                );
+            break;
+        case MIXED:
+            button.icon_name = "user-trash-symbolic";
+            button.tooltip_text = ngettext(
+                "Archive or move conversation to Trash",
+                "Archive or move conversations to Trash",
+                count
+                );
+            break;
+        case TRASH:
+            button.icon_name = "user-trash-symbolic";
+            button.tooltip_text = ngettext(
+                "Move conversation to Trash",
+                "Move conversations to Trash",
+                count
+                );
+            break;
+        case DELETE:
+            button.icon_name = "edit-delete-symbolic";
+            button.tooltip_text = ngettext(
+                "Delete conversation",
+                "Delete conversations",
+                count
+                );
+            break;
+        }
+        if (action == null) {
+            action = (
+                mode == DELETE
+                ? Application.MainWindow.ACTION_DELETE_CONVERSATION
+                : Application.MainWindow.ACTION_TRASH_OR_ARCHIVE_CONVERSATION
+            );
+        }
+        button.action_name = Action.Window.prefix(action);
+    }
+
     /** Fired when the user toggles the mark message button. */
     public signal void mark_message_button_toggled();
+
+    public signal void star_clicked();
+
+    public signal void select_all_clicked();
 
     /** Updates tooltip text depending on number of conversations selected. */
     private void update_conversation_buttons() {
@@ -258,52 +328,9 @@ public class Components.ConversationActions : Gtk.Box {
             }
         }
 
-        switch (this.remove_mode) {
-        case ARCHIVE:
-            this.trash_delete_button.action_name = Action.Window.prefix(
-                Application.MainWindow.ACTION_TRASH_OR_ARCHIVE_CONVERSATION
-                );
-            this.trash_delete_button.icon_name = "mail-archive-symbolic";
-            this.trash_delete_button.tooltip_text = ngettext(
-                "Archive conversation",
-                "Archive conversations",
-                this.selected_conversations
-                );
-            break;
-        case MIXED:
-            this.trash_delete_button.action_name = Action.Window.prefix(
-                Application.MainWindow.ACTION_TRASH_OR_ARCHIVE_CONVERSATION
-                );
-            this.trash_delete_button.icon_name = "user-trash-symbolic";
-            this.trash_delete_button.tooltip_text = ngettext(
-                "Archive or move conversation to Trash",
-                "Archive or move conversations to Trash",
-                this.selected_conversations
-                );
-            break;
-        case TRASH:
-            this.trash_delete_button.action_name = Action.Window.prefix(
-                Application.MainWindow.ACTION_TRASH_OR_ARCHIVE_CONVERSATION
-                );
-            this.trash_delete_button.icon_name = "user-trash-symbolic";
-            this.trash_delete_button.tooltip_text = ngettext(
-                "Move conversation to Trash",
-                "Move conversations to Trash",
-                this.selected_conversations
-                );
-            break;
-        case DELETE:
-            this.trash_delete_button.action_name = Action.Window.prefix(
-                Application.MainWindow.ACTION_DELETE_CONVERSATION
-                );
-            this.trash_delete_button.icon_name = "edit-delete-symbolic";
-            this.trash_delete_button.tooltip_text = ngettext(
-                "Delete conversation",
-                "Delete conversations",
-                this.selected_conversations
-                );
-            break;
-        }
+        configure_remove_button(
+            this.trash_delete_button, this.remove_mode, this.selected_conversations
+        );
     }
 
     private void append_menu_item(string label, string action) {

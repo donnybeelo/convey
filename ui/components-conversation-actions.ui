@@ -74,6 +74,15 @@
     <child>
       <object class="GtkBox" id="action_buttons">
         <child>
+          <object class="GtkButton" id="star_button">
+            <property name="visible">False</property>
+            <property name="focus_on_click">False</property>
+            <property name="receives_default">False</property>
+            <property name="icon_name">non-starred-symbolic</property>
+            <property name="sensitive" bind-source="mark_message_button" bind-property="sensitive" bind-flags="sync-create"/>
+          </object>
+        </child>
+        <child>
           <object class="GtkMenuButton" id="copy_message_button">
             <property name="focus_on_click">False</property>
             <property name="receives_default">False</property>
@@ -93,6 +102,15 @@
             <property name="receives_default">False</property>
             <property name="action_name">win.trash-conversation</property>
             <property name="icon_name">user-trash-symbolic</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkButton" id="select_all_button">
+            <property name="visible">False</property>
+            <property name="focus_on_click">False</property>
+            <property name="receives_default">False</property>
+            <property name="tooltip_text" translatable="yes">Select all conversations</property>
+            <property name="icon_name">edit-select-all-symbolic</property>
           </object>
         </child>
         <child>
