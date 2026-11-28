@@ -128,8 +128,8 @@ public class Components.ConversationActions : Gtk.Box {
             SYNC_CREATE | INVERT_BOOLEAN
         );
 
-        this.mark_message_button.activate.connect((button) => {
-            if (button.active)
+        this.mark_message_button.notify["active"].connect(() => {
+            if (this.mark_message_button.active)
                 mark_message_button_toggled();
         });
 

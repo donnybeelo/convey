@@ -22,8 +22,9 @@
       <attribute name="hidden-when">action-disabled</attribute>
     </item>
     <item>
-      <attribute name="label" translatable="yes">Toggle as _Junk</attribute>
+      <attribute name="label" translatable="yes">Mark as _Junk</attribute>
       <attribute name="action">win.toggle-conversation-junk</attribute>
+      <attribute name="hidden-when">action-disabled</attribute>
     </item>
     <item>
       <attribute name="label" translatable="yes">_Copy to Folder…</attribute>
