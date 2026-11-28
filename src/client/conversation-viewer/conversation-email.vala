@@ -788,19 +788,13 @@ public class ConversationEmail : Gtk.Box, Convey.BaseInterface {
     }
 
     private void update_email_menu() {
-        bool in_base_folder = this.conversation.is_in_base_folder(
-            this.email.id
+        Convey.Folder? folder = Application.Controller.folder_for_email(
+            this.conversation, this.email.id
         );
-        bool supports_trash = (
-            in_base_folder &&
-            Application.Controller.does_folder_support_trash(
-                this.conversation.base_folder
-            )
-        );
-        bool supports_delete = (
-            in_base_folder &&
-            this.conversation.base_folder is Convey.FolderSupport.Remove
-        );
+        bool supports_trash =
+            Application.Controller.does_folder_support_trash(folder);
+        bool supports_delete = folder is Convey.FolderSupport.Remove;
+        bool supports_archive = folder is Convey.FolderSupport.Archive;
         bool is_shift_down = false;
         var main = get_root() as Application.MainWindow;
         if (main != null) {
@@ -835,6 +829,10 @@ public class ConversationEmail : Gtk.Box, Convey.BaseInterface {
         );
         bool show_reply_list =
             Convey.RFC822.Utils.get_list_post_address(this.email) != null;
+        string archive_action = (
+            ConversationListBox.EMAIL_ACTION_GROUP_NAME + "." +
+            ConversationListBox.ACTION_ARCHIVE
+        );
 
         bool show_trash = !is_shift_down && supports_trash;
         bool show_delete = !show_trash && supports_delete;
@@ -850,6 +848,9 @@ public class ConversationEmail : Gtk.Box, Convey.BaseInterface {
                     accept = false;
                 }
                 if (action == reply_list_action && !show_reply_list) {
+                    accept = false;
+                }
+                if (action == archive_action && !supports_archive) {
                     accept = false;
                 }
                 if (action != null && !(action in blacklist)) {

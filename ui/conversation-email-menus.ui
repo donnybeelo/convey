@@ -49,6 +49,13 @@
         <attribute name="action">eml.mark-unread-down</attribute>
       </item>
     </section>
+    <section>
+      <item>
+        <!-- Translators: Menu item to archive a single, specific message -->
+        <attribute name="label" translatable="yes">_Archive message</attribute>
+        <attribute name="action">eml.archive</attribute>
+      </item>
+    </section>
     <section id="email_menu_trash">
       <item>
         <!-- Translators: Menu item to move a single, specific message

@@ -32,6 +32,7 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
 
     internal const string EMAIL_ACTION_GROUP_NAME = "eml";
 
+    internal const string ACTION_ARCHIVE = "archive";
     internal const string ACTION_DELETE = "delete";
     internal const string ACTION_FORWARD = "forward";
     internal const string ACTION_MARK_LOAD_REMOTE = "mark-load-remote";
@@ -70,6 +71,7 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
         Convey.EmailIdentifier.BASE_VARIANT_TYPE
     );
     private const ActionEntry[] email_action_entries = {
+        { ACTION_ARCHIVE, on_email_archive, ACTION_TARGET_TYPE },
         { ACTION_DELETE, on_email_delete, ACTION_TARGET_TYPE },
         { ACTION_FORWARD, on_email_forward, ACTION_TARGET_TYPE },
         { ACTION_MARK_LOAD_REMOTE, on_email_load_remote, ACTION_TARGET_TYPE },
@@ -731,6 +733,9 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
     public signal void mark_email(Gee.Collection<Convey.EmailIdentifier> email,
                                   Convey.NamedFlag? to_add,
                                   Convey.NamedFlag? to_remove);
+
+    /** Fired when the user clicks "archive" in the message menu. */
+    public signal void archive_email(Convey.Email email);
 
     /** Fired when the user clicks "trash" in the message menu. */
     public signal void trash_email(Convey.Email email);
@@ -1695,6 +1700,14 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
                 Convey.EmailFlags.LOAD_REMOTE_IMAGES,
                 null
             );
+        }
+    }
+
+    private void on_email_archive(GLib.SimpleAction action,
+                                  GLib.Variant? param) {
+        ConversationEmail? view = action_target_to_view(param);
+        if (view != null) {
+            archive_email(view.email);
         }
     }
 

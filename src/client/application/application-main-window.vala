@@ -3205,6 +3205,7 @@ public class Application.MainWindow :
         list.reply_to_sender_email.connect(on_email_reply_to_sender);
         list.forward_email.connect(on_email_forward);
         list.unsubscribe_email.connect(on_email_unsubscribe);
+        list.archive_email.connect(on_email_archive);
         list.trash_email.connect(on_email_trash);
         list.delete_email.connect(on_email_delete);
     }
@@ -3865,19 +3866,27 @@ public class Application.MainWindow :
         }
     }
 
-    private void on_email_trash(ConversationListBox view, Convey.Email target) {
-        do_trash_email.begin(view, target);
+    private void on_email_archive(ConversationListBox view, Convey.Email target) {
+        do_move_email_special.begin(view, target, ARCHIVE);
     }
 
-    private async void do_trash_email(ConversationListBox view, Convey.Email target) {
-        Convey.Folder? source = folder_for(view);
+    private void on_email_trash(ConversationListBox view, Convey.Email target) {
+        do_move_email_special.begin(view, target, TRASH);
+    }
+
+    private async void do_move_email_special(ConversationListBox view,
+                                             Convey.Email target,
+                                             Convey.Folder.SpecialUse destination) {
+        Convey.Folder? source = Controller.folder_for_email(
+            view.conversation, target.id
+        );
         if (source == null)
             return;
 
         try {
             yield this.controller.move_messages_special(
                 source,
-                TRASH,
+                destination,
                 Convey.Collection.single(view.conversation),
                 Convey.Collection.single(target.id));
         } catch (GLib.Error err) {
@@ -3890,8 +3899,9 @@ public class Application.MainWindow :
     }
 
     private async void do_delete_email(ConversationListBox view, Convey.Email target) {
-        Convey.FolderSupport.Remove? source =
-            folder_for(view) as Convey.FolderSupport.Remove;
+        Convey.FolderSupport.Remove? source = Controller.folder_for_email(
+            view.conversation, target.id
+        ) as Convey.FolderSupport.Remove;
         if (source == null || !yield prompt_delete_messages(1))
             return;
 

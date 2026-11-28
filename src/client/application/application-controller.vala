@@ -31,6 +31,35 @@ internal class Application.Controller :
         );
     }
 
+    /**
+     * Returns the folder a message in a conversation can be acted on from.
+     *
+     * This is the base folder, or for search results, a real folder
+     * containing the message.
+     */
+    public static Convey.Folder? folder_for_email(Convey.App.Conversation conversation,
+                                                  Convey.EmailIdentifier id) {
+        if (!(conversation.base_folder is Convey.App.SearchFolder)) {
+            return (
+                conversation.is_in_base_folder(id)
+                ? conversation.base_folder
+                : null
+            );
+        }
+        Convey.Folder? fallback = null;
+        foreach (var path in conversation.get_folder_paths(id)) {
+            try {
+                var folder = conversation.base_folder.account.get_folder(path);
+                if (folder.used_as != ALL_MAIL && folder.used_as != ARCHIVE) {
+                    return folder;
+                }
+                fallback = folder;
+            } catch (Convey.EngineError err) {
+            }
+        }
+        return fallback;
+    }
+
     /** Determines if folders should be added to main windows. */
     private static bool should_add_folder(Gee.Collection<Convey.Folder>? all,
                                           Convey.Folder folder) {

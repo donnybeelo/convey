@@ -309,6 +309,14 @@ public class Convey.App.Conversation : BaseObject {
      * Returns the number of folders the message with the given id is in.
      */
     public uint get_folder_count(Convey.EmailIdentifier id) {
+        return get_folder_paths(id).size;
+    }
+
+    /**
+     * Returns the folders the message with the given id is in.
+     */
+    public Gee.Collection<Convey.FolderPath>
+        get_folder_paths(Convey.EmailIdentifier id) {
         var paths = new Gee.HashSet<Convey.FolderPath>();
         foreach (var candidate in with_copies(id)) {
             Gee.Collection<Convey.FolderPath>? in_folder = this.path_map.get(candidate);
@@ -316,7 +324,7 @@ public class Convey.App.Conversation : BaseObject {
                 paths.add_all(in_folder);
             }
         }
-        return paths.size;
+        return paths;
     }
 
     /**
