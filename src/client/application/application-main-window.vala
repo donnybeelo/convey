@@ -33,6 +33,7 @@ public class Application.MainWindow :
     public const string ACTION_FOLDER_DELETE = "folder-delete";
     public const string ACTION_SHOW_COPY_MENU = "show-copy-menu";
     public const string ACTION_TOGGLE_JUNK = "toggle-conversation-junk";
+    public const string ACTION_MARK_NOT_JUNK = "mark-conversation-not-junk";
     public const string ACTION_TRASH_CONVERSATION = "trash-conversation";
     public const string ACTION_TRASH_OR_ARCHIVE_CONVERSATION = "trash-or-archive-conversation";
     public const string ACTION_ZOOM = "zoom";
@@ -75,6 +76,7 @@ public class Application.MainWindow :
         { ACTION_MARK_AS_STARRED, on_mark_as_starred },
         { ACTION_MARK_AS_UNSTARRED, on_mark_as_unstarred },
         { ACTION_TOGGLE_JUNK, on_mark_as_junk_toggle },
+        { ACTION_MARK_NOT_JUNK, on_mark_as_junk_toggle },
         // Message viewer
         { ACTION_ZOOM, on_zoom, "s" },
     };
@@ -407,7 +409,10 @@ public class Application.MainWindow :
     /** Keybinding signal for junking the current selection. */
     [Signal (action=true)]
     public virtual signal void junk_conversations() {
-        activate_action(get_window_action(ACTION_TOGGLE_JUNK));
+        var not_junk = get_window_action(ACTION_MARK_NOT_JUNK);
+        activate_action(
+            not_junk.enabled ? not_junk : get_window_action(ACTION_TOGGLE_JUNK)
+        );
     }
 
     /** Keybinding signal for trashing the current selection. */
@@ -2661,6 +2666,17 @@ public class Application.MainWindow :
             actions.set_mark_sensitive(mark_enabled);
         }
 
+        get_window_action(ACTION_TOGGLE_JUNK).set_enabled(
+            sensitive &&
+            actions_on != null &&
+            actions_on.used_as != JUNK &&
+            actions_on.used_as != DRAFTS &&
+            actions_on.used_as != OUTBOX
+        );
+        get_window_action(ACTION_MARK_NOT_JUNK).set_enabled(
+            sensitive && actions_on != null && actions_on.used_as == JUNK
+        );
+
         get_window_action(ACTION_ARCHIVE_CONVERSATION).set_enabled(
             sensitive && (actions_on is Convey.FolderSupport.Archive)
         );
@@ -3402,15 +3418,6 @@ public class Application.MainWindow :
         get_window_action(ACTION_MARK_AS_UNREAD).set_enabled(read_selected);
         get_window_action(ACTION_MARK_AS_STARRED).set_enabled(unstarred_selected);
         get_window_action(ACTION_MARK_AS_UNSTARRED).set_enabled(starred_selected);
-
-        // If we're in Drafts/Outbox, we also shouldn't set a message as junk
-        Convey.Folder? actions_on = this.folder_for_actions;
-        get_window_action(ACTION_TOGGLE_JUNK).set_enabled(
-            actions_on != null &&
-            actions_on.used_as != JUNK &&
-            actions_on.used_as != DRAFTS &&
-            actions_on.used_as != OUTBOX
-        );
     }
 
     private void on_mark_conversations(Gee.Collection<Convey.App.Conversation> conversations,

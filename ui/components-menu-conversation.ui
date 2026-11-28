@@ -27,6 +27,11 @@
       <attribute name="hidden-when">action-disabled</attribute>
     </item>
     <item>
+      <attribute name="label" translatable="yes">Mark as _Not Junk</attribute>
+      <attribute name="action">win.mark-conversation-not-junk</attribute>
+      <attribute name="hidden-when">action-disabled</attribute>
+    </item>
+    <item>
       <attribute name="label" translatable="yes">_Copy to Folder…</attribute>
       <attribute name="action">win.show-copy-menu</attribute>
       <attribute name="hidden-when">action-disabled</attribute>
