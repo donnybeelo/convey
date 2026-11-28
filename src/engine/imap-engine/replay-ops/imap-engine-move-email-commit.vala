@@ -75,9 +75,12 @@ private class Convey.ImapEngine.MoveEmailCommit : Convey.ImapEngine.SendReplayOp
 
                 Imap.MessageSet msg_set = iter.get();
 
-                Gee.Map<Imap.UID, Imap.UID>? map = yield remote.copy_email_async(
-                    msg_set, destination, null
-                );
+                Gee.Map<Imap.UID, Imap.UID>? map = null;
+                try {
+                    map = yield remote.copy_email_async(msg_set, destination, null);
+                } catch (ImapError.NOT_SUPPORTED err) {
+                    throw new ImapError.UNAVAILABLE("%s", err.message);
+                }
                 if (map != null)
                     destination_uids.add_all(map.values);
 
