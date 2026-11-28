@@ -3,7 +3,7 @@
   <template class="CertificateWarningDialog" parent="AdwAlertDialog">
     <property name="title" translatable="yes">Untrusted Connection</property>
 
-    <property name="default-response">authenticate</property>
+    <property name="default-response">dont-trust</property>
     <property name="close-response">cancel</property>
     <responses>
       <response id="always-trust" translatable="yes">_Always Trust This Server</response>

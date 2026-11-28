@@ -52,8 +52,8 @@ public class CertificateWarningDialog : Adw.AlertDialog {
             // a registered account
             this.dont_trust_label.label =
                 "<b>"
-                + _("Selecting “Don’t Trust This Server” will cause Convey to stop accessing this account.")
-                + "</b> ";
+                + _("Selecting “Don’t Trust This Server” will stop Convey connecting to this account until you choose Retry or restart Convey.")
+                + "</b>";
         }
         this.dont_trust_label.use_markup = true;
 
