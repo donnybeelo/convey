@@ -25,6 +25,7 @@ class Convey.App.ConversationMonitorTest : TestCase {
         add_test("load_single_message", load_single_message);
         add_test("load_multiple_messages", load_multiple_messages);
         add_test("load_related_message", load_related_message);
+        add_test("load_virtual_base_folder_message", load_virtual_base_folder_message);
         add_test("base_folder_message_appended", base_folder_message_appended);
         add_test("base_folder_message_removed", base_folder_message_removed);
         add_test("external_folder_message_appended", external_folder_message_appended);
@@ -215,6 +216,27 @@ class Convey.App.ConversationMonitorTest : TestCase {
         assert_equal<int?>(monitor.size, 3, "Conversation count");
         assert_non_null(monitor.window_lowest, "Lowest window id");
         assert_equal(monitor.window_lowest, e1.id, "Lowest window id");
+    }
+
+    public void load_virtual_base_folder_message() throws Error {
+        this.base_folder = new Mock.Folder(
+            this.account,
+            new AggregatedFolderProperties(true, true),
+            this.folder_root.get_child("search"),
+            NONE,
+            null
+        );
+        Email e1 = setup_email(1);
+
+        Gee.MultiMap<EmailIdentifier,FolderPath> paths =
+            new Gee.HashMultiMap<EmailIdentifier,FolderPath>();
+        paths.set(e1.id, this.other_folder.path);
+
+        ConversationMonitor monitor = setup_monitor({e1}, paths);
+
+        Conversation c1 = Collection.first(monitor.read_only_view);
+        assert_true(c1.is_in_base_folder(e1.id), "Not in virtual base folder");
+        assert_true(c1.is_in_folder(e1.id, this.other_folder.path), "Not in real folder");
     }
 
     public void load_related_message() throws Error {

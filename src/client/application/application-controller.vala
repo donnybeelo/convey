@@ -48,6 +48,9 @@ internal class Application.Controller :
         }
         Convey.Folder? fallback = null;
         foreach (var path in conversation.get_folder_paths(id)) {
+            if (path.equal_to(conversation.base_folder.path)) {
+                continue;
+            }
             try {
                 var folder = conversation.base_folder.account.get_folder(path);
                 if (folder.used_as != ALL_MAIL && folder.used_as != ARCHIVE) {
@@ -663,7 +666,7 @@ internal class Application.Controller :
                     source,
                     destination,
                     conversations,
-                    to_in_folder_email_ids(conversations),
+                    to_in_folder_email_ids(source, conversations),
                     /// Translators: Label for in-app
                     /// notification. String substitution is the name
                     /// of the destination folder.
@@ -694,7 +697,7 @@ internal class Application.Controller :
         if (context != null) {
             Command? command = null;
             Gee.Collection<Convey.EmailIdentifier> messages =
-                to_in_folder_email_ids(conversations);
+                to_in_folder_email_ids(source, conversations);
             /// Translators: Label for in-app notification. String
             /// substitution is the name of the destination folder.
             string undone_tooltip = ngettext(
@@ -854,7 +857,7 @@ internal class Application.Controller :
                     source,
                     destination,
                     conversations,
-                    to_in_folder_email_ids(conversations),
+                    to_in_folder_email_ids(source, conversations),
                     /// Translators: Label for in-app
                     /// notification. String substitution is the name
                     /// of the destination folder.
@@ -882,7 +885,7 @@ internal class Application.Controller :
         throws GLib.Error {
         var messages = target.properties.is_virtual
             ? to_all_email_ids(conversations)
-            : to_in_folder_email_ids(conversations);
+            : to_in_folder_email_ids(target, conversations);
         yield delete_messages(target, conversations, messages);
     }
 
@@ -1594,7 +1597,8 @@ internal class Application.Controller :
     }
 
     private Gee.Collection<Convey.EmailIdentifier>
-        to_in_folder_email_ids(Gee.Collection<Convey.App.Conversation> conversations) {
+        to_in_folder_email_ids(Convey.Folder source,
+                               Gee.Collection<Convey.App.Conversation> conversations) {
         Gee.Collection<Convey.EmailIdentifier> messages =
             new Gee.LinkedList<Convey.EmailIdentifier>();
         foreach (Convey.App.Conversation conversation in conversations) {
@@ -1603,9 +1607,7 @@ internal class Application.Controller :
                 // A message shown once may be several copies in this
                 // folder; all of them are in scope, none elsewhere
                 messages.add_all(
-                    conversation.get_ids_in_folder(
-                        email.id, conversation.base_folder.path
-                    )
+                    conversation.get_ids_in_folder(email.id, source.path)
                 );
             }
         }

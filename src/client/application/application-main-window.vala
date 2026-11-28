@@ -225,7 +225,8 @@ public class Application.MainWindow :
      */
     private Convey.Folder? folder_for_actions {
         owned get {
-            if (this.selected_folder == null && this.all_inboxes) {
+            if ((this.selected_folder == null && this.all_inboxes) ||
+                this.selected_folder is Convey.App.SearchFolder) {
                 var folders = selected_groups().get_keys();
                 if (folders.size == 1) {
                     return Convey.Collection.first<Convey.Folder>(folders);
@@ -904,6 +905,17 @@ public class Application.MainWindow :
         var groups =
             new Gee.HashMultiMap<Convey.Folder,Convey.App.Conversation>();
         foreach (var conversation in conversations) {
+            if (conversation.base_folder is Convey.App.SearchFolder) {
+                foreach (var email in conversation.get_emails(NONE, IN_FOLDER)) {
+                    Convey.Folder? location = Controller.folder_for_email(
+                        conversation, email.id
+                    );
+                    if (location != null) {
+                        groups.set(location, conversation);
+                    }
+                }
+                continue;
+            }
             Convey.Folder? location = (
                 this.selected_folder ?? conversation.base_folder
             );

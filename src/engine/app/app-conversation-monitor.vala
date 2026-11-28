@@ -785,6 +785,14 @@ public class Convey.App.ConversationMonitor : BaseObject, Logging.Source {
                     this.operation_cancellable
                 );
 
+            if (email_paths != null && this.base_folder.properties.is_virtual) {
+                foreach (var id in job.emails.keys) {
+                    if (this.window.contains(id)) {
+                        email_paths.set(id, this.base_folder.path);
+                    }
+                }
+            }
+
             // Add them to the conversation set
             if (email_paths != null) {
                 this.conversations.add_all_emails(
