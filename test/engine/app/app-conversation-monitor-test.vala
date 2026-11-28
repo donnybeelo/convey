@@ -344,6 +344,13 @@ class Convey.App.ConversationMonitorTest : TestCase {
         this.account.expect_call("get_special_folder");
         this.account.expect_call("get_special_folder");
 
+        // external_load_by_sparse_id's per-email folder check
+        this.account.expect_call("get_containing_folders_async")
+            .returns_object(paths);
+        this.account.expect_call("get_special_folder");
+        this.account.expect_call("get_special_folder");
+        this.account.expect_call("get_special_folder");
+
         /////////////////////////////////////////////////////////
         // First call to expand_conversations_async for e3's refs
 

@@ -567,16 +567,41 @@ public class Convey.App.ConversationMonitor : BaseObject, Logging.Source {
             // First just get the bare minimum we need to determine if we even
             // care about the messages.
             emails = yield folder.list_email_by_sparse_id_async(
-                ids, Convey.Email.Field.REFERENCES, flags, this.operation_cancellable
+                ids,
+                Convey.Email.Field.REFERENCES | Convey.Email.Field.FLAGS,
+                flags,
+                this.operation_cancellable
             );
             if (emails != null) {
                 Gee.HashSet<Convey.EmailIdentifier> relevant_ids =
                     new Gee.HashSet<Convey.EmailIdentifier>();
+                Convey.EmailFlags flag_blacklist = get_search_flag_blacklist();
                 foreach (Convey.Email email in emails) {
+                    if (email.email_flags != null &&
+                        email.email_flags.contains_any(flag_blacklist)) {
+                        continue;
+                    }
                     Gee.Set<RFC822.MessageID>? ancestors = email.get_ancestors();
                     if (ancestors != null &&
                         Convey.traverse<RFC822.MessageID>(ancestors).any(id => conversations.has_message_id(id)))
                         relevant_ids.add(email.id);
+                }
+
+                if (!relevant_ids.is_empty) {
+                    Gee.MultiMap<EmailIdentifier, FolderPath>? paths =
+                        yield this.base_folder.account.get_containing_folders_async(
+                            relevant_ids, this.operation_cancellable
+                        );
+                    if (paths != null) {
+                        Gee.Collection<FolderPath> folder_blacklist =
+                            get_search_folder_blacklist();
+                        foreach (EmailIdentifier id in paths.get_keys()) {
+                            if (Convey.traverse<FolderPath>(paths.get(id))
+                                .any(path => path in folder_blacklist)) {
+                                relevant_ids.remove(id);
+                            }
+                        }
+                    }
                 }
 
                 // List the relevant messages again with the full set of fields, to
