@@ -304,6 +304,27 @@ public class ConversationEmail : Gtk.Box, Convey.BaseInterface {
         this.email_menubutton.set_create_popup_func(
             (button) => update_email_menu()
         );
+        var context_click = new Gtk.GestureClick();
+        context_click.button = Gdk.BUTTON_SECONDARY;
+        context_click.pressed.connect((n, x, y) => {
+            var target = this.primary_message.summary.pick(
+                x, y, Gtk.PickFlags.DEFAULT
+            );
+            if (!this.is_collapsed &&
+                target?.get_ancestor(typeof(Gtk.FlowBoxChild)) == null) {
+                this.email_menubutton.popup();
+                var popover = this.email_menubutton.popover;
+                Graphene.Point p = { (float) x, (float) y };
+                Graphene.Point p_button;
+                if (this.primary_message.summary.compute_point(
+                        this.email_menubutton, p, out p_button)) {
+                    popover.set_pointing_to(
+                        { (int) p_button.x, (int) p_button.y, 1, 1 }
+                    );
+                }
+            }
+        });
+        this.primary_message.summary.add_controller(context_click);
         connect_message_view_signals(this.primary_message);
 
         // Wire up the rest of the UI

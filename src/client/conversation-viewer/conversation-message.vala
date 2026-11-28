@@ -79,6 +79,11 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
             controller.leave.connect(on_prelight_leave);
             add_controller(controller);
 
+            var context_click = new Gtk.GestureClick();
+            context_click.button = Gdk.BUTTON_SECONDARY;
+            context_click.pressed.connect(() => activate());
+            add_controller(context_click);
+
             set_halign(Gtk.Align.START);
 
             this.contact.changed.connect(on_contact_changed);
@@ -246,6 +251,7 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
             // A wrap box has no activation of its own, so drive the
             // popover from a click on the child itself.
             var click = new Gtk.GestureClick();
+            click.button = 0;
             click.released.connect(() => {
                 var box_child = child as Gtk.FlowBoxChild;
                 if (box_child != null) {
