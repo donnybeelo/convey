@@ -22,6 +22,7 @@ class Convey.Graph.ClientTest : GraphTestCase {
         add_test("create_message_in_outbox_returns_id", create_message_in_outbox_returns_id);
         add_test("get_pgp_mime_buffer_is_null_for_plain_mail", get_pgp_mime_buffer_is_null_for_plain_mail);
         add_test("send_message_posts_to_send_endpoint", send_message_posts_to_send_endpoint);
+        add_test("report_message_posts_action_without_move", report_message_posts_action_without_move);
         add_test("request_failure_throws_http_error", request_failure_throws_http_error);
         add_test("throttled_request_retries_after_wait", throttled_request_retries_after_wait);
         add_test("unauthorized_request_refreshes_credentials_and_retries", unauthorized_request_refreshes_credentials_and_retries);
@@ -466,6 +467,23 @@ class Convey.Graph.ClientTest : GraphTestCase {
 
         assert_true(capture.hit_count == 1);
         assert_equal(capture.method, "POST");
+    }
+
+    public void report_message_posts_action_without_move() throws GLib.Error {
+        SoupServerCapture capture = respond_capture_json(
+            "POST", "/me/messages/msg-1/reportMessage", 200,
+            """{"id": "msg-1"}"""
+        );
+
+        Convey.Graph.Client client = new_client();
+        client.report_message.begin("msg-1", "notJunk", null, this.async_completion);
+        client.report_message.end(async_result());
+
+        assert_true(capture.hit_count == 1);
+        assert_equal(capture.method, "POST");
+        var body = Json.from_string(capture.body).get_object();
+        assert_equal(body.get_string_member("ReportAction"), "notJunk");
+        assert_false(body.get_boolean_member("IsMessageMoveRequested"));
     }
 
     public void request_failure_throws_http_error() throws GLib.Error {

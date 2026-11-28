@@ -475,9 +475,19 @@ internal class Convey.Graph.Folder : Convey.AbstractLocalFolder,
         int64 now = GLib.get_monotonic_time();
         this.owner.cancel_active_poll();
 
+        string? junk_report = junk_report_for(destination_folder);
         Gee.ArrayList<string> new_ids = new Gee.ArrayList<string>();
         foreach (string graph_id in candidate_ids) {
             this.recently_removed.set(graph_id, now);
+            if (junk_report != null) {
+                try {
+                    yield this.client.report_message(
+                        graph_id, junk_report, cancellable
+                    );
+                } catch (GLib.Error err) {
+                    warning("Graph junk report failed for %s: %s", graph_id, err.message);
+                }
+            }
             try {
                 string new_id = yield this.client.move_message(
                     graph_id,
@@ -516,6 +526,16 @@ internal class Convey.Graph.Folder : Convey.AbstractLocalFolder,
             destination_folder,
             this
         );
+    }
+
+    private string? junk_report_for(Convey.Graph.Folder destination) {
+        if (destination.used_as == JUNK && this.used_as != JUNK) {
+            return "junk";
+        }
+        if (this.used_as == JUNK && destination.used_as != TRASH) {
+            return "notJunk";
+        }
+        return null;
     }
 
     public async Convey.Revokable?

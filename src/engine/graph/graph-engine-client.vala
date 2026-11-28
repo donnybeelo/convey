@@ -612,6 +612,34 @@ internal class Convey.Graph.Client : Convey.BaseObject {
         return get_string_member(moved, "id") ?? "";
     }
 
+    /**
+     * Reports a message as "junk" or "notJunk" to train the server's filter.
+     *
+     * The message is left in place.
+     */
+    public async void report_message(string message_id,
+                                     string report_action,
+                                     GLib.Cancellable? cancellable = null)
+        throws GLib.Error {
+        string path = "/me/messages/%s/reportMessage".printf(
+            GLib.Uri.escape_string(message_id, null, false)
+        );
+        Json.Builder builder = new Json.Builder();
+        builder.begin_object();
+        builder.set_member_name("IsMessageMoveRequested");
+        builder.add_boolean_value(false);
+        builder.set_member_name("ReportAction");
+        builder.add_string_value(report_action);
+        builder.end_object();
+        yield request_no_content(
+            "POST",
+            path,
+            null,
+            cancellable,
+            to_json(builder)
+        );
+    }
+
     public async void copy_message(string message_id,
                                    string destination_id,
                                    GLib.Cancellable? cancellable = null)
