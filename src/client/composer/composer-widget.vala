@@ -911,7 +911,7 @@ public class Composer.Widget : Adw.Bin, Convey.BaseInterface {
                 // This may be a bit of a lie but will very soon
                 // become true.
                 status = CLOSED;
-            } else if (!this.is_modified) {
+            } else if (!this.is_modified && this.saved_id == null) {
                 this.discard_and_close.begin();
             } else if (should_prompt) {
                 present();
