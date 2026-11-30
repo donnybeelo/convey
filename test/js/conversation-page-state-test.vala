@@ -28,6 +28,7 @@ class ConversationPageStateTest : Components.WebViewTestCase<ConversationWebView
         add_test("viewport_height_does_not_grow", viewport_height_does_not_grow);
         add_test("pinch_zooms_related_view", pinch_zooms_related_view);
         add_test("pinch_anchor_keeps_point_in_view", pinch_anchor_keeps_point_in_view);
+        add_test("sliding_viewport_reports_scrolls", sliding_viewport_reports_scrolls);
 
         try {
             ConversationWebView.load_resources();
@@ -279,6 +280,36 @@ class ConversationPageStateTest : Components.WebViewTestCase<ConversationWebView
 
         assert(before > 100);
         assert(Math.fabs(after - before) < 10);
+    }
+
+    public void sliding_viewport_reports_scrolls() throws GLib.Error {
+        var viewport = new ConversationWebViewport(this.test_view);
+        var scroller = new Gtk.ScrolledWindow();
+        scroller.child = viewport;
+        var window = new Gtk.Window();
+        window.set_default_size(800, 300);
+        window.child = scroller;
+        window.present();
+
+        string lines = "";
+        for (int i = 0; i < 400; i++) {
+            lines += "line<br>";
+        }
+        load_body_fixture(lines);
+        wait(500);
+
+        int reported = 0;
+        this.test_view.scrolled.connect(() => reported++);
+        var adj = scroller.vadjustment;
+        for (double y = 0; y < adj.upper - adj.page_size; y += 100) {
+            adj.value = y;
+            wait(30);
+        }
+        wait(500);
+        window.destroy();
+
+        assert(adj.upper > 3000);
+        assert(reported > 0);
     }
 
     private void wait(uint ms) {

@@ -27,6 +27,7 @@ ConversationPageState.prototype = {
         PageState.prototype.init.apply(this, []);
 
         this._deceptiveLinkClicked = MessageSender("deceptive_link_clicked");
+        this._scrolled = MessageSender("scrolled");
 
         let state = this;
         document.addEventListener("click", function(e) {
@@ -53,6 +54,7 @@ ConversationPageState.prototype = {
     },
     scrollToY: function(y) {
         window.scrollTo(window.scrollX, y);
+        requestAnimationFrame(() => requestAnimationFrame(() => this._scrolled()));
     },
     findMatch: function(text, backwards, fromEdge) {
         let selection = window.getSelection();

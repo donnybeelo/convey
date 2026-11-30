@@ -10,6 +10,7 @@ public class ConversationWebView : Components.WebView {
 
 
     private const string DECEPTIVE_LINK_CLICKED = "deceptive_link_clicked";
+    private const string SCROLLED = "scrolled";
     private const double MAGIC_SCROLL_FACTOR = 2.5;
 
     /** Specifies the type of deceptive link text when clicked. */
@@ -240,7 +241,10 @@ public class ConversationWebView : Components.WebView {
         }
     }
 
+    internal signal void scrolled();
+
     private void init() {
+        register_message_callback(SCROLLED, (parameters) => scrolled());
         register_message_callback(
             DECEPTIVE_LINK_CLICKED, on_deceptive_link_clicked
         );
@@ -375,10 +379,16 @@ public class ConversationWebViewport : Gtk.Widget {
     private int top = 0;
     private int slice = 0;
     private int scrolled_to = -1;
+    private Gdk.Paintable? frozen = null;
+    private int frozen_top = 0;
 
     public ConversationWebViewport(ConversationWebView web_view) {
         this.web_view = web_view;
         web_view.set_parent(this);
+        web_view.scrolled.connect(() => {
+            this.frozen = null;
+            queue_draw();
+        });
         web_view.notify["preferred-height"].connect(() => {
             this.scrolled_to = -1;
             queue_resize();
@@ -437,10 +447,12 @@ public class ConversationWebViewport : Gtk.Widget {
         int visible_bottom = int.min(height, visible_top + screen);
 
         int max_slice = max_slice_height(width);
-        int slice = int.min(height, int.min(screen * 2, max_slice));
-        if (visible_top < this.top ||
-            visible_bottom > this.top + this.slice ||
-            slice != this.slice) {
+        int slice = int.min(height, int.min(screen * 3, max_slice));
+        int margin = screen / 2;
+        bool near_top = visible_top < this.top + margin && this.top > 0;
+        bool near_bottom = visible_bottom > this.top + this.slice - margin &&
+            this.top + this.slice < height;
+        if (near_top || near_bottom || slice != this.slice) {
             int centre = (visible_top + visible_bottom - slice) / 2;
             this.top = centre.clamp(0, int.max(0, height - slice));
             this.slice = slice;
@@ -451,8 +463,26 @@ public class ConversationWebViewport : Gtk.Widget {
             new Gsk.Transform().translate({ 0, this.top })
         );
         if (this.top != this.scrolled_to) {
+            if (this.frozen == null && this.scrolled_to >= 0) {
+                this.frozen = new Gtk.WidgetPaintable(this.web_view).get_current_image();
+                this.frozen_top = this.scrolled_to;
+            }
             this.scrolled_to = this.top;
             this.web_view.scroll_to(this.top);
+        }
+    }
+
+    public override void snapshot(Gtk.Snapshot snapshot) {
+        base.snapshot(snapshot);
+        if (this.frozen != null) {
+            snapshot.save();
+            snapshot.translate({ 0, this.frozen_top });
+            this.frozen.snapshot(
+                snapshot,
+                this.frozen.get_intrinsic_width(),
+                this.frozen.get_intrinsic_height()
+            );
+            snapshot.restore();
         }
     }
 
