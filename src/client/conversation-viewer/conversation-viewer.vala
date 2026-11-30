@@ -385,6 +385,7 @@ public class ConversationViewer : Adw.Bin, Convey.BaseInterface {
             this.conversation_removed(this.current_list);
             this.current_list = null;
         }
+        this.conversation_find_bar.set_search_mode(false);
         return scrolled_child;
     }
 

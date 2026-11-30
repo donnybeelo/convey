@@ -73,6 +73,20 @@ convey-conversation-viewer headerbar > windowhandle > box {
   box-shadow: inset 1px 0 var(--sidebar-border-color);
 }
 
+convey-conversation-viewer searchbar > revealer > box,
+.conversation-list-page searchbar > revealer > box {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+#outer-split.viewer-scrolled-under convey-conversation-viewer searchbar > revealer > box {
+  box-shadow: inset 1px 0 var(--sidebar-border-color);
+}
+
+#outer-split.list-scrolled-under .conversation-list-page searchbar > revealer > box {
+  box-shadow: inset -1px 0 var(--sidebar-border-color);
+}
+
 #outer-split overlay-split-view > .sidebar-pane {
   background-color: var(--sidebar-bg-color);
 }

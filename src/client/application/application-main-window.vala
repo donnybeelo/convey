@@ -3543,6 +3543,11 @@ public class Application.MainWindow :
         } else {
             this.outer_view.remove_css_class("viewer-scrolled-under");
         }
+        if (list.value > list.lower) {
+            this.outer_view.add_css_class("list-scrolled-under");
+        } else {
+            this.outer_view.remove_css_class("list-scrolled-under");
+        }
     }
 
     private void on_move_conversation(Convey.Folder destination) {
