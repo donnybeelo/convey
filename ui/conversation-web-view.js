@@ -96,7 +96,7 @@ ConversationPageState.prototype = {
 
         let zoom = 1;
         let width = body.getBoundingClientRect().width;
-        if (contentWidth > viewport) {
+        if (contentWidth > viewport + 1) {
             width = contentWidth - (rtl ? marginRight : marginLeft);
             zoom = (viewport - 1 - marginLeft - marginRight) / width;
         }
