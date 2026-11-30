@@ -324,16 +324,6 @@ public class ConversationWebView : Components.WebView {
         }
     }
 
-    private void call_js(Util.JS.Callable target) {
-        call_void.begin(target, null, (obj, res) => {
-            try {
-                call_void.end(res);
-            } catch (GLib.Error err) {
-                debug("Horizontal scroll failed: %s", err.message);
-            }
-        });
-    }
-
     private void on_deceptive_link_clicked(GLib.Variant? parameters) {
         var dict = new GLib.VariantDict(parameters);
         uint reason = (uint) dict.lookup_value(

@@ -41,6 +41,7 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
 
     private const double ZOOM_DEFAULT = 1.0;
     private const double ZOOM_FACTOR = 0.1;
+    private const double TOUCHPAD_ZOOM_STEP = 3.0;
     private const double ZOOM_MAX = 2.0;
     private const double ZOOM_MIN = 0.5;
 
@@ -320,6 +321,12 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
 
     private uint zoom_timeout_id = 0;
 
+    private double pinch_start_zoom = ZOOM_DEFAULT;
+    private double pinch_fraction = 0;
+    private double pinch_offset = 0;
+    private int64 pinch_end_time = 0;
+    private uint pinch_tick_id = 0;
+
 
     /**
      * Emitted when the view's content has finished loaded.
@@ -585,6 +592,16 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
      * This calls the given callable on the `convey` object for the
      * current view, any returned value are ignored.
      */
+    protected void call_js(Util.JS.Callable target) {
+        call_void.begin(target, null, (obj, res) => {
+            try {
+                call_void.end(res);
+            } catch (GLib.Error err) {
+                debug("JS call failed: %s", err.message);
+            }
+        });
+    }
+
     protected async void call_void(Util.JS.Callable target,
                                    GLib.Cancellable? cancellable)
         throws GLib.Error {
@@ -730,6 +747,19 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
         var scroll_controller = new Gtk.EventControllerScroll(Gtk.EventControllerScrollFlags.VERTICAL);
         scroll_controller.scroll.connect(on_scroll_event);
         add_controller(scroll_controller);
+
+        var controllers = observe_controllers();
+        for (uint i = 0; i < controllers.get_n_items(); i++) {
+            var pinch = controllers.get_item(i) as Gtk.GestureZoom;
+            if (pinch != null) {
+                GLib.SignalHandler.block_matched(
+                    pinch, GLib.SignalMatchType.DATA, 0, 0, null, null, this
+                );
+                pinch.begin.connect(on_pinch_begin);
+                pinch.end.connect(on_pinch_end);
+                pinch.scale_changed.connect(on_pinch);
+            }
+        }
 
         // Watch desktop font settings
         config.bind_property("document-font", this, "document-font", GLib.BindingFlags.SYNC_CREATE);
@@ -895,13 +925,13 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
                 double delta_x, delta_y;
                 event.get_deltas(out delta_x, out delta_y);
                 this.zoom_scroll_delta += delta_y;
-                while (this.zoom_scroll_delta <= -1.0) {
+                while (this.zoom_scroll_delta <= -TOUCHPAD_ZOOM_STEP) {
                     scroll_zoom(true);
-                    this.zoom_scroll_delta += 1.0;
+                    this.zoom_scroll_delta += TOUCHPAD_ZOOM_STEP;
                 }
-                while (this.zoom_scroll_delta >= 1.0) {
+                while (this.zoom_scroll_delta >= TOUCHPAD_ZOOM_STEP) {
                     scroll_zoom(false);
-                    this.zoom_scroll_delta -= 1.0;
+                    this.zoom_scroll_delta -= TOUCHPAD_ZOOM_STEP;
                 }
                 return true;
             }
@@ -909,6 +939,52 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
             this.zoom_scroll_delta = 0;
         }
         return false;
+    }
+
+    private void on_pinch_begin(Gtk.Gesture gesture, Gdk.EventSequence? sequence) {
+        this.pinch_start_zoom = this.user_zoom;
+        var scroller = get_ancestor(typeof(Gtk.ScrolledWindow));
+        double x = 0, y = 0;
+        var point = Graphene.Point();
+        if (scroller == null || get_height() == 0 || get_width() == 0 ||
+            !gesture.get_bounding_box_center(out x, out y) ||
+            !compute_point(scroller, Graphene.Point() { x = (float) x, y = (float) y }, out point)) {
+            return;
+        }
+        this.pinch_fraction = y / get_height();
+        this.pinch_offset = point.y;
+        this.pinch_end_time = int64.MAX;
+        call_js(Util.JS.callable("setPinchAnchor").double(x / get_width()));
+        if (this.pinch_tick_id == 0) {
+            this.pinch_tick_id = add_tick_callback(keep_pinch_anchor);
+        }
+    }
+
+    private void on_pinch_end(Gtk.Gesture gesture, Gdk.EventSequence? sequence) {
+        this.pinch_end_time = GLib.get_monotonic_time();
+    }
+
+    private bool keep_pinch_anchor(Gtk.Widget widget, Gdk.FrameClock clock) {
+        var scroller = get_ancestor(typeof(Gtk.ScrolledWindow)) as Gtk.ScrolledWindow;
+        var top = Graphene.Point();
+        if (scroller == null ||
+            clock.get_frame_time() - this.pinch_end_time > 500000 ||
+            !compute_point(scroller, Graphene.Point(), out top)) {
+            this.pinch_tick_id = 0;
+            call_js(Util.JS.callable("clearPinchAnchor"));
+            return GLib.Source.REMOVE;
+        }
+        scroller.vadjustment.value +=
+            top.y + this.pinch_fraction * get_height() - this.pinch_offset;
+        return GLib.Source.CONTINUE;
+    }
+
+    private void on_pinch(double scale) {
+        double zoom = (this.pinch_start_zoom * scale).clamp(ZOOM_MIN, ZOOM_MAX);
+        if (zoom != this.user_zoom) {
+            this.user_zoom = zoom;
+            queue_zoom();
+        }
     }
 
     private void on_preferred_height_changed(GLib.Variant? parameters) {

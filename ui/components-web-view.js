@@ -201,7 +201,22 @@ PageState.prototype = {
     /**
      * Sends "preferredHeightChanged" message if it has changed.
      */
+    setPinchAnchor: function(viewX) {
+        let el = document.scrollingElement;
+        this._pinchAnchor = {
+            viewX: viewX,
+            contentX: (el.scrollLeft + viewX * el.clientWidth) / el.scrollWidth
+        };
+    },
+    clearPinchAnchor: function() {
+        this._pinchAnchor = null;
+    },
     updatePreferredHeight: function(height) {
+        let anchor = this._pinchAnchor;
+        if (anchor) {
+            let el = document.scrollingElement;
+            el.scrollLeft = anchor.contentX * el.scrollWidth - anchor.viewX * el.clientWidth;
+        }
         if (height === undefined) {
             height = this.getPreferredHeight();
         }

@@ -26,6 +26,8 @@ class ConversationPageStateTest : Components.WebViewTestCase<ConversationWebView
         add_test("is_descendant_of_lax", is_descendant_of_lax);
         add_test("folded_quote_height", folded_quote_height);
         add_test("viewport_height_does_not_grow", viewport_height_does_not_grow);
+        add_test("pinch_zooms_related_view", pinch_zooms_related_view);
+        add_test("pinch_anchor_keeps_point_in_view", pinch_anchor_keeps_point_in_view);
 
         try {
             ConversationWebView.load_resources();
@@ -203,6 +205,89 @@ class ConversationPageStateTest : Components.WebViewTestCase<ConversationWebView
         window.destroy();
 
         assert(fits);
+    }
+
+    public void pinch_zooms_related_view() throws GLib.Error {
+        var related = new ConversationWebView.with_related_view(
+            this.config, null, this.test_view
+        );
+        var box = new Gtk.Box(VERTICAL, 0);
+        box.append(this.test_view);
+        box.append(related);
+        var window = new Gtk.Window();
+        window.child = box;
+        window.present();
+
+        load_body_fixture("<p>hello</p>");
+        related.load_html_headless("<p>hello</p>");
+        unowned GLib.MainContext? main_context = GLib.MainContext.get_thread_default();
+        while (!related.is_content_loaded) {
+            main_context.iteration(true);
+        }
+
+        foreach (var view in new ConversationWebView[] { this.test_view, related }) {
+            double before = view.zoom_level;
+            var controllers = view.observe_controllers();
+            for (uint i = 0; i < controllers.get_n_items(); i++) {
+                var pinch = controllers.get_item(i) as Gtk.GestureZoom;
+                if (pinch != null) {
+                    GLib.Signal.emit_by_name(pinch, "begin", null);
+                    GLib.Signal.emit_by_name(pinch, "scale-changed", 1.5);
+                    GLib.Signal.emit_by_name(pinch, "end", null);
+                }
+            }
+            var loop = new GLib.MainLoop();
+            GLib.Timeout.add(500, () => {
+                loop.quit();
+                return GLib.Source.REMOVE;
+            });
+            loop.run();
+            assert(view.zoom_level > before);
+        }
+
+        double magnified = Util.JS.to_double(
+            run_javascript("visualViewport.scale")
+        );
+        window.destroy();
+
+        assert(magnified == 1.0);
+    }
+
+    public void pinch_anchor_keeps_point_in_view() throws GLib.Error {
+        var window = new Gtk.Window();
+        window.set_default_size(800, 600);
+        window.child = (Gtk.Widget) this.test_view;
+        window.present();
+
+        load_body_fixture("<div style='width:1500px'>wide</div>");
+        for (int i = 0; i < 7; i++) {
+            this.test_view.zoom_in();
+            wait(100);
+        }
+        wait(500);
+
+        string point = "document.scrollingElement.scrollLeft + 0.5 * document.scrollingElement.clientWidth";
+        double before = Util.JS.to_double(run_javascript(
+            "document.scrollingElement.scrollLeft = 100; convey.setPinchAnchor(0.5); " + point
+        ));
+        this.test_view.zoom_out();
+        wait(100);
+        this.test_view.zoom_out();
+        wait(500);
+        double after = Util.JS.to_double(run_javascript(point));
+        window.destroy();
+
+        assert(before > 100);
+        assert(Math.fabs(after - before) < 10);
+    }
+
+    private void wait(uint ms) {
+        var loop = new GLib.MainLoop();
+        GLib.Timeout.add(ms, () => {
+            loop.quit();
+            return GLib.Source.REMOVE;
+        });
+        loop.run();
     }
 
     protected override ConversationWebView set_up_test_view(GLib.File cache_dir) {
