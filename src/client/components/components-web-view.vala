@@ -278,6 +278,16 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
         notify_property("preferred-height");
     }
 
+    private void queue_zoom() {
+        if (this.zoom_timeout_id == 0) {
+            this.zoom_timeout_id = GLib.Timeout.add(50, () => {
+                this.zoom_timeout_id = 0;
+                apply_zoom();
+                return GLib.Source.REMOVE;
+            });
+        }
+    }
+
     public string monospace_font {
         get {
             return _monospace_font;
@@ -307,6 +317,8 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
 
     // Accumulated smooth-scroll delta for Ctrl+scroll zoom stepping
     private double zoom_scroll_delta = 0;
+
+    private uint zoom_timeout_id = 0;
 
 
     /**
@@ -422,6 +434,10 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
     public override void dispose() {
         Adw.StyleManager.get_default().notify["dark"].disconnect(on_dark_changed);
         this.message_handlers.clear();
+        if (this.zoom_timeout_id != 0) {
+            GLib.Source.remove(this.zoom_timeout_id);
+            this.zoom_timeout_id = 0;
+        }
         base.dispose();
     }
 
@@ -541,7 +557,7 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
             return;
         }
         this.user_zoom = new_zoom;
-        apply_zoom();
+        queue_zoom();
     }
 
     public void zoom_out() {
@@ -552,7 +568,7 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
             return;
         }
         this.user_zoom = new_zoom;
-        apply_zoom();
+        queue_zoom();
     }
 
     public new async void set_editable(bool enabled,

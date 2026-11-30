@@ -245,7 +245,7 @@ public class ConversationWebView : Components.WebView {
             DECEPTIVE_LINK_CLICKED, on_deceptive_link_clicked
         );
         this.content_loaded.connect(send_user_zoom);
-        this.notify["user-zoom"].connect(send_user_zoom);
+        this.notify["zoom-level"].connect(send_user_zoom);
         if (!this.scrolls_internally) {
             this.content_loaded.connect(
                 () => call_js(Util.JS.callable("disableScrolling"))
