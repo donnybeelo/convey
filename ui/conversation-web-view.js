@@ -98,7 +98,7 @@ ConversationPageState.prototype = {
         let width = body.getBoundingClientRect().width;
         if (contentWidth > viewport + 1) {
             width = contentWidth - (rtl ? marginRight : marginLeft);
-            zoom = (viewport - 1 - marginLeft - marginRight) / width;
+            zoom = Math.min(1, (viewport - 1 - marginLeft - marginRight) * (this.userZoom || 1) / width);
         }
         root.style.setProperty("--convey-layout-width", width + "px");
         root.classList.add("convey-layout");
@@ -140,6 +140,10 @@ ConversationPageState.prototype = {
         // Apply styles before transitions come back
         root.offsetHeight;
         root.classList.remove("convey-auto-zoom");
+    },
+    setUserZoom: function(zoom) {
+        this.userZoom = zoom;
+        this.updatePreferredHeight();
     },
     updatePreferredHeight: function() {
         this.autoZoom();

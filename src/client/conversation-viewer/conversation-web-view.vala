@@ -244,6 +244,8 @@ public class ConversationWebView : Components.WebView {
         register_message_callback(
             DECEPTIVE_LINK_CLICKED, on_deceptive_link_clicked
         );
+        this.content_loaded.connect(send_user_zoom);
+        this.notify["user-zoom"].connect(send_user_zoom);
         if (!this.scrolls_internally) {
             this.content_loaded.connect(
                 () => call_js(Util.JS.callable("disableScrolling"))
@@ -314,6 +316,12 @@ public class ConversationWebView : Components.WebView {
             call_js(Util.JS.callable("scrollHorizontally").double(wheel ? d * 50 : d * MAGIC_SCROLL_FACTOR));
         }
         return shift;
+    }
+
+    private void send_user_zoom() {
+        if (this.is_content_loaded) {
+            call_js(Util.JS.callable("setUserZoom").double(this.user_zoom));
+        }
     }
 
     private void call_js(Util.JS.Callable target) {
