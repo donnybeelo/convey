@@ -90,7 +90,7 @@ public class ConversationList.View : Adw.Bin, Convey.BaseInterface {
         this.list.add_controller(this.long_press_gesture);
 
         var drag_source = new Gtk.DragSource();
-        drag_source.actions = Gdk.DragAction.COPY | Gdk.DragAction.MOVE;
+        drag_source.actions = Gdk.DragAction.MOVE;
         drag_source.prepare.connect(on_drag_prepare);
         drag_source.drag_begin.connect(on_drag_begin);
         drag_source.drag_end.connect(on_drag_end);

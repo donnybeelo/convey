@@ -292,15 +292,6 @@ public class Sidebar.Tree : Gtk.Widget, Gtk.Scrollable {
             queue_focus_cursor_row();
         });
 
-        // Accepts conversation drags from the conversation list, which
-        // provide a string marker; the actual conversations moved are
-        // the main window's current selection.
-        var drop_target = new Gtk.DropTarget(
-            typeof(string), Gdk.DragAction.COPY | Gdk.DragAction.MOVE
-        );
-        drop_target.drop.connect(on_drop_target_drop);
-        this.list_view.add_controller(drop_target);
-
         // Capture phase so arrow keys are handled here before GtkListView's
         // own bindings, which would move the selection (and hence switch
         // folders) rather than just the keyboard cursor.
@@ -369,6 +360,7 @@ public class Sidebar.Tree : Gtk.Widget, Gtk.Scrollable {
     private void on_setup_row(GLib.Object object) {
         var list_item = (Gtk.ListItem) object;
         var icon = new Gtk.Image();
+        icon.add_css_class("sidebar-icon");
         var spinner = new Gtk.Spinner() { visible = false };
         var name = new Gtk.Label(null) {
             use_markup = true,
@@ -376,6 +368,7 @@ public class Sidebar.Tree : Gtk.Widget, Gtk.Scrollable {
             xalign = 0,
             hexpand = true
         };
+        name.add_css_class("sidebar-name");
         var count = new CountBadge() {
             halign = Gtk.Align.CENTER,
             valign = Gtk.Align.CENTER
@@ -398,6 +391,15 @@ public class Sidebar.Tree : Gtk.Widget, Gtk.Scrollable {
             hexpand = true,
             vexpand = true
         };
+        // Accepts conversation drags from the conversation list, which
+        // provide a string marker; the actual conversations moved are
+        // the main window's current selection.
+        var drop_target = new Gtk.DropTarget(
+            typeof(string), Gdk.DragAction.MOVE
+        );
+        drop_target.accept.connect(on_drop_target_accept);
+        drop_target.drop.connect(on_drop_target_drop);
+        expander.add_controller(drop_target);
         list_item.child = expander;
     }
 
@@ -1475,6 +1477,19 @@ public class Sidebar.Tree : Gtk.Widget, Gtk.Scrollable {
         return null;
     }
 
+    private bool on_drop_target_accept(Gtk.DropTarget drop_target, Gdk.Drop drop) {
+        var expander = drop_target.get_widget() as Gtk.TreeExpander;
+        Node? node = (expander != null && expander.child != null)
+            ? expander.child.get_data<Node?>("sidebar-node") : null;
+        return (
+            this.drag_active &&
+            node != null &&
+            node.entry is Sidebar.InternalDropTargetEntry &&
+            entry_accepts_drop(node.entry) &&
+            drop.formats.contain_gtype(typeof(string))
+        );
+    }
+
     private bool on_drop_target_drop(Gtk.DropTarget drop_target,
                                      GLib.Value value,
                                      double x, double y) {
@@ -1483,17 +1498,14 @@ public class Sidebar.Tree : Gtk.Widget, Gtk.Scrollable {
             return false;
         }
 
-        Node? node = node_at_position(y);
-        Sidebar.InternalDropTargetEntry? entry = (node != null)
+        var expander = drop_target.get_widget() as Gtk.TreeExpander;
+        Node? node = (expander != null && expander.child != null)
+            ? expander.child.get_data<Node?>("sidebar-node") : null;
+        Sidebar.InternalDropTargetEntry? entry = (node != null && entry_accepts_drop(node.entry))
             ? node.entry as Sidebar.InternalDropTargetEntry : null;
         if (entry == null)
             return false;
 
-        Gdk.Drop? drop = drop_target.get_current_drop();
-        Gdk.DragAction possible = (drop != null)
-            ? drop.actions : Gdk.DragAction.MOVE;
-        Gdk.DragAction action = ((possible & Gdk.DragAction.MOVE) != 0)
-            ? Gdk.DragAction.MOVE : Gdk.DragAction.COPY;
-        return entry.internal_drop_received(this, action);
+        return entry.internal_drop_received(this, Gdk.DragAction.MOVE);
     }
 }
