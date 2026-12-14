@@ -3385,7 +3385,6 @@ public class Application.MainWindow :
             this.conversation_list_actions_revealer.child_revealed) {
             this.conversation_list_actions.show_copy_menu();
         } else if (this.is_conversation_viewer_shown) {
-            this.conversation_viewer.headerbar.left_actions.show_copy_menu();
             this.conversation_viewer.headerbar.right_actions.show_copy_menu();
         } else {
             error_bell();
