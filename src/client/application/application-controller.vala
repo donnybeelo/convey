@@ -1943,11 +1943,16 @@ public abstract class Application.EmailCommand : Command {
                            Gee.Collection<Convey.App.Conversation> conversations,
                            Gee.Collection<Convey.EmailIdentifier> email) {
         this.location = location;
-        this.conversations = conversations.read_only_view;
-        this.email = email.read_only_view;
 
-        this.mutable_conversations = conversations;
-        this.mutable_email = email;
+        // Callers may pass read-only views; email_removed() mutates these.
+        this.mutable_conversations =
+            new Gee.ArrayList<Convey.App.Conversation>();
+        this.mutable_conversations.add_all(conversations);
+        this.mutable_email = new Gee.ArrayList<Convey.EmailIdentifier>();
+        this.mutable_email.add_all(email);
+
+        this.conversations = this.mutable_conversations.read_only_view;
+        this.email = this.mutable_email.read_only_view;
     }
 
 
