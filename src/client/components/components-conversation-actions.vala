@@ -99,6 +99,7 @@ public class Components.ConversationActions : Gtk.Box {
     private RemoveMode remove_mode = TRASH;
     private bool trash_supported = true;
     private GLib.Menu remove_section = new GLib.Menu();
+    private GLib.Menu mark_section = new GLib.Menu();
     private FolderPopover compact_copy_popover = new FolderPopover(false);
 
     static construct {
@@ -107,17 +108,14 @@ public class Components.ConversationActions : Gtk.Box {
 
     // GObject style constuction to support loading via GTK Builder files
     construct {
-        // Assemble the mark menus
-        Gtk.Builder menu_builder = new Gtk.Builder.from_resource(
-            "/net/donnybeelo/Convey/components-menu-conversation.ui"
-        );
-        GLib.MenuModel mark_menu = (MenuModel) menu_builder.get_object(
-            "mark_message_menu"
-        );
+        var mark_menu = new GLib.Menu();
+        mark_menu.append_section(null, this.mark_section);
+        mark_menu.append_section(null, this.remove_section);
 
         this.notify["selected-conversations"].connect(() => update_conversation_buttons());
         this.notify["service-provider"].connect(() => update_conversation_buttons());
-        ((GLib.Menu) mark_menu).append_section(null, this.remove_section);
+        this.notify["compact"].connect(() => update_mark_section());
+        update_mark_section();
         this.mark_message_button.menu_model = mark_menu;
         this.compact_copy_popover.set_parent(this.action_buttons);
         this.compact_copy_popover.copy_conversation.connect(
@@ -310,6 +308,7 @@ public class Components.ConversationActions : Gtk.Box {
         this.remove_section.remove_all();
         if (this.remove_mode != ARCHIVE) {
             append_menu_item(
+                this.remove_section,
                 _("_Archive"),
                 Application.MainWindow.ACTION_ARCHIVE_CONVERSATION
             );
@@ -317,11 +316,13 @@ public class Components.ConversationActions : Gtk.Box {
         if (this.remove_mode == ARCHIVE || this.remove_mode == MIXED) {
             if (this.trash_supported) {
                 append_menu_item(
+                    this.remove_section,
                     _("Move to _Trash"),
                     Application.MainWindow.ACTION_TRASH_CONVERSATION
                 );
             } else {
                 append_menu_item(
+                    this.remove_section,
                     _("_Delete"),
                     Application.MainWindow.ACTION_DELETE_CONVERSATION
                 );
@@ -333,11 +334,55 @@ public class Components.ConversationActions : Gtk.Box {
         );
     }
 
-    private void append_menu_item(string label, string action) {
+    /** Lists only the actions that have no button in the current layout. */
+    private void update_mark_section() {
+        var section = this.mark_section;
+        section.remove_all();
+        append_menu_item(
+            section, _("Mark as _Read"),
+            Application.MainWindow.ACTION_MARK_AS_READ
+        );
+        append_menu_item(
+            section, _("Mark as _Unread"),
+            Application.MainWindow.ACTION_MARK_AS_UNREAD
+        );
+        if (!this.selection_bar) {
+            append_menu_item(
+                section, _("_Star"),
+                Application.MainWindow.ACTION_MARK_AS_STARRED
+            );
+            append_menu_item(
+                section, _("U_nstar"),
+                Application.MainWindow.ACTION_MARK_AS_UNSTARRED
+            );
+        }
+        append_menu_item(
+            section, _("Mark as _Junk"),
+            Application.MainWindow.ACTION_TOGGLE_JUNK
+        );
+        append_menu_item(
+            section, _("Mark as _Not Junk"),
+            Application.MainWindow.ACTION_MARK_NOT_JUNK
+        );
+        if (this.compact) {
+            append_menu_item(
+                section, _("_Copy to Folder…"),
+                Application.MainWindow.ACTION_SHOW_COPY_MENU
+            );
+            append_menu_item(
+                section, _("_Find in Conversation"),
+                Application.MainWindow.ACTION_FIND_IN_CONVERSATION
+            );
+        }
+    }
+
+    private void append_menu_item(GLib.Menu section,
+                                  string label,
+                                  string action) {
         var item = new GLib.MenuItem(label, Action.Window.prefix(action));
         item.set_attribute_value(
             "hidden-when", new GLib.Variant.string("action-disabled")
         );
-        this.remove_section.append_item(item);
+        section.append_item(item);
     }
 }

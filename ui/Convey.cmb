@@ -28,7 +28,6 @@
   <ui template-class="ComponentsInspector" filename="components-inspector.ui" sha256="102a2ffe6fa6ccbdcfe9815c064e6e09d44e2eab8451f156b28ff18501628f6c"/>
   <ui template-class="ComposerWidget" filename="composer-widget.ui" sha256="b92780c67874d9483033c656650e7fff02930caf17fe3aac0df6197cac28b95b"/>
   <ui filename="composer-editor-menus.ui" sha256="370b68d42df2ef5d12a72a15edc4df1971457845b157694088f2d0648ce3617d"/>
-  <ui filename="components-menu-conversation.ui" sha256="f695990bb767f190ecba444fed5d8481a064773f843430f715c3927c1b31010a"/>
   <ui template-class="ConversationEmail" filename="conversation-email.ui" sha256="e4bb037ae1b1733b59c26c8e1270d1e945798994a7c32aded835dd65a527e988"/>
   <ui template-class="CertificateWarningDialog" filename="certificate-warning-dialog.ui" sha256="b6f75dd5fc4abad186b2093418e16340d18c91cd75078ade7e34bd4cbd2960eb"/>
   <ui template-class="ComponentsPlaceholderPane" filename="components-placeholder-pane.ui" sha256="e1996a3d8aa2c8b3cf19f28343f9f239467cfc4bccae6e4f8d9f40f3410b5f8b"/>
