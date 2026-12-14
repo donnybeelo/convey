@@ -653,6 +653,10 @@ listview.navigation-sidebar .sidebar-row-content:dir(rtl) {
   padding-right: 0;
 }
 
+listview.navigation-sidebar treeexpander {
+  padding: 0 8px;
+}
+
 /* The keyboard cursor moves independently of the selection here, so the
  * focus ring is the only thing showing where it is. */
 listview.navigation-sidebar > row:focus-visible {
@@ -693,9 +697,13 @@ listview.navigation-sidebar .sidebar-count {
   font-weight: bold;
 }
 
-listview.navigation-sidebar:drop(active) > row:drop(active) {
-  border-top: 1px solid @borders;
-  border-bottom: 1px solid @borders;
+listview.navigation-sidebar treeexpander:drop(active) {
+  border-radius: inherit;
+}
+
+listview.navigation-sidebar treeexpander:drop(active) .sidebar-icon,
+listview.navigation-sidebar treeexpander:drop(active) .sidebar-name {
+  color: var(--accent-bg-color);
 }
 
 /* Inspector */
