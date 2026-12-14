@@ -2759,10 +2759,11 @@ public class Application.MainWindow :
         this.action_update_cancellable = cancellable;
 
         Gee.MultiMap<Convey.EmailIdentifier, Type>? selected_operations = null;
-        if (this.selected_folder != null) {
+        Convey.Folder? actions_on = this.folder_for_actions;
+        if (actions_on != null) {
             AccountContext? context =
                 this.controller.get_context_for_account(
-                    this.selected_folder.account.information
+                    actions_on.account.information
                 );
             if (context != null) {
                 Gee.Collection<Convey.EmailIdentifier> ids =
@@ -2782,11 +2783,9 @@ public class Application.MainWindow :
             }
         }
 
-        if (!cancellable.is_cancelled()) {
+        if (!cancellable.is_cancelled() && selected_operations != null) {
             Gee.HashSet<Type> supported_operations = new Gee.HashSet<Type>();
-            if (selected_operations != null) {
-                supported_operations.add_all(selected_operations.get_values());
-            }
+            supported_operations.add_all(selected_operations.get_values());
 
             get_window_action(ACTION_SHOW_COPY_MENU).set_enabled(
                 sensitive &&
