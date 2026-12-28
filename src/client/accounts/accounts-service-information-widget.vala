@@ -18,7 +18,10 @@ internal class Accounts.ServiceInformationWidget : Adw.PreferencesGroup {
             this._service = value;
             this.service_mutable = new Convey.ServiceInformation.copy(value);
             update_details();
-            value.notify.connect((obj, pspec) => { update_details(); });
+            value.notify.connect((obj, pspec) => {
+                this.service_mutable = new Convey.ServiceInformation.copy(value);
+                update_details();
+            });
         }
     }
     private Convey.ServiceInformation _service;

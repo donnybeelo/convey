@@ -178,6 +178,7 @@ internal class Accounts.EditorAddPane : Accounts.EditorPane {
                     Convey.ErrorContext context = new Convey.ErrorContext(err);
                     debug("Error validating SMTP service: %s",
                           context.format_full_error());
+                    this.sending_service_widget.set_server_details_visible(true);
                     to_focus = this.sending_service_widget;
                     // Translators: In-app notification label
                     message = _("Check your sending server details");
