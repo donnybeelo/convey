@@ -208,7 +208,8 @@ test_integration_bin = executable('test-integration',
 test(
   'engine-tests',
   test_engine_bin,
-  depends: [ engine_lib ]
+  depends: [ engine_lib ],
+  env: [ 'GIO_USE_NETWORK_MONITOR=base', 'GIO_USE_PROXY_RESOLVER=dummy' ]
 )
 test(
   'client-tests',
@@ -229,7 +230,9 @@ test(
     'FOLKS_BACKENDS_ALLOWED=key-file',
     'FOLKS_PRIMARY_STORE=key-file',
     'GTK_IM_MODULE=gtk-im-context-simple',
-    'GTK_A11Y=none'
+    'GTK_A11Y=none',
+    'GIO_USE_NETWORK_MONITOR=base',
+    'GIO_USE_PROXY_RESOLVER=dummy'
   ]
 )
 test(

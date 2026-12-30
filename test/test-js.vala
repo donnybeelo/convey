@@ -32,6 +32,10 @@ int main(string[] args) {
     GLib.Intl.setlocale(LocaleCategory.ALL, "C.UTF-8");
 
     Gtk.init();
+    var gtk_settings = Gtk.Settings.get_default();
+    if (gtk_settings.gtk_xft_dpi <= 0) {
+        gtk_settings.gtk_xft_dpi = 96 * 1024;
+    }
     Test.init(ref args);
 
     Convey.RFC822.init();
