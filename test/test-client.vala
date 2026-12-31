@@ -56,6 +56,10 @@ int main(string[] args) {
     client.add_suite(new Application.ConfigurationTest().steal_suite());
     client.add_suite(new Components.WebViewTest().steal_suite());
     client.add_suite(new Components.ValidatorTest().steal_suite());
+    // Keep this before the composer tests. Their OpenPGP key checks can
+    // block every background thread if a web process is started at the
+    // same time, and email bodies then never load.
+    client.add_suite(new ConversationListBoxTest().steal_suite());
     client.add_suite(new Composer.WebViewTest().steal_suite());
     client.add_suite(new Composer.WidgetTest().steal_suite());
     client.add_suite(new Util.Cache.Test().steal_suite());

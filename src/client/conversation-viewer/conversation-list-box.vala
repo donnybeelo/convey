@@ -276,10 +276,15 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
                     row, terms, cancellable, apply_terms_impl_finished
                 );
             } else {
-                row.view.notify["message-body-state"].connect(() => {
-                        this.apply_terms_impl.begin(
-                            row, terms, cancellable, apply_terms_impl_finished
-                        );
+                row.view.notify["message-body-state"].connect((view, pspec) => {
+                        var view_row = ((Gtk.Widget) view).get_ancestor(
+                            typeof(EmailRow)
+                        ) as EmailRow;
+                        if (view_row != null) {
+                            this.apply_terms_impl.begin(
+                                view_row, terms, cancellable, apply_terms_impl_finished
+                            );
+                        }
                     });
             }
         }
@@ -342,6 +347,8 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
         }
         private bool _is_expanded = false;
 
+        private uint should_scroll_tick_id = 0;
+
 
         // We can only scroll to a specific row once it has been
         // allocated space. This signal allows the viewer to hook up
@@ -365,6 +372,14 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
 
         ~ConversationRow() {
             base_unref();
+        }
+
+        public override void unroot() {
+            if (this.should_scroll_tick_id != 0) {
+                remove_tick_callback(this.should_scroll_tick_id);
+                this.should_scroll_tick_id = 0;
+            }
+            base.unroot();
         }
 
         // Request the row be expanded, if supported.
@@ -391,7 +406,7 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
             // don't keep scrolling later (e.g. on window resizes).
             int last_height = -1;
             double last_y = -1;
-            add_tick_callback(() => {
+            this.should_scroll_tick_id = add_tick_callback(() => {
                 var parent = get_parent();
                 if (parent == null) {
                     return GLib.Source.CONTINUE;
@@ -409,6 +424,7 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
                 if (!stable) {
                     return GLib.Source.CONTINUE;
                 }
+                this.should_scroll_tick_id = 0;
                 should_scroll();
                 return GLib.Source.REMOVE;
             });
@@ -528,9 +544,13 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
         // The embedded composer for this row
         public Composer.Embed view { get; private set; }
 
+        // Is the composer editing an existing draft?
+        public bool is_draft { get; private set; }
 
-        public ComposerRow(Composer.Embed view) {
+
+        public ComposerRow(Composer.Embed view, bool is_draft) {
             base(view.referred);
+            this.is_draft = is_draft;
             this.view = view;
             this.is_expanded = true;
             this.child = this.view;
@@ -626,6 +646,9 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
 
     // The id of the draft referred to by the current composer.
     private Convey.EmailIdentifier? draft_id = null;
+
+    // Height of the loading row, until accounted for when scrolling
+    private int loading_height = 0;
 
     private bool suppress_mark_timer;
     private Convey.TimeoutManager mark_read_timer;
@@ -1028,7 +1051,7 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
             }
         }
 
-        ComposerRow row = new ComposerRow(embed);
+        ComposerRow row = new ComposerRow(embed, is_draft);
         row.enable_should_scroll();
         // Use row param rather than row var from closure to avoid a
         // circular ref.
@@ -1036,21 +1059,25 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
         append(row);
         this.current_composer = row;
 
-        embed.composer.notify["saved-id"].connect(() => {
-            this.draft_id = embed.composer.saved_id;
+        embed.composer.notify["saved-id"].connect((composer, pspec) => {
+            this.draft_id = ((Composer.Widget) composer).saved_id;
             EmailRow? stale = this.draft_id != null ? this.email_rows.get(this.draft_id) : null;
             if (stale != null) {
                 remove_email(stale.email);
             }
         });
-        embed.vanished.connect(() => {
+        embed.vanished.connect((embed) => {
                 this.current_composer = null;
                 this.draft_id = null;
-                remove(row);
-                if (is_draft &&
-                    row.email != null &&
+                var embed_row = embed.get_ancestor(typeof(ComposerRow)) as ComposerRow;
+                if (embed_row == null) {
+                    return;
+                }
+                remove(embed_row);
+                if (embed_row.is_draft &&
+                    embed_row.email != null &&
                     !this.cancellable.is_cancelled()) {
-                    load_full_email.begin(row.email.id);
+                    load_full_email.begin(embed_row.email.id);
                 }
             });
     }
@@ -1155,19 +1182,17 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
         // Since first rows may have extra margin, remove that from
         // the height of rows when adjusting scrolling.
         Gtk.ListBoxRow initial_row = this.listbox.get_row_at_index(0);
-        int loading_height = 0;
         if (initial_row is LoadingRow) {
             // get_border_box_height already excludes the CSS margin in
             // GTK4, and the conversation rows carry no top margin, so no
             // further margin adjustment is needed here.
-            loading_height = Util.Gtk.get_border_box_height(initial_row);
+            this.loading_height = Util.Gtk.get_border_box_height(initial_row);
             remove(initial_row);
         }
 
         // None of these will be interesting, so just add them all,
         // but keep the scrollbar adjusted so that the first
         // interesting message remains visible.
-        Gtk.Adjustment listbox_adj = this.listbox.get_adjustment();
         int i_mail_loaded = 0;
         foreach (Convey.Email email in to_insert) {
             EmailRow row = add_email(email, false);
@@ -1176,10 +1201,12 @@ public class ConversationListBox : Adw.Bin, Convey.BaseInterface {
             // inserted so as to keep the list scrolled to the
             // same place.
             row.enable_should_scroll();
-            row.should_scroll.connect(() => {
-                    listbox_adj.value += (Util.Gtk.get_border_box_height(row) - loading_height);
+            row.should_scroll.connect((row) => {
+                    this.listbox.get_adjustment().value += (
+                        Util.Gtk.get_border_box_height(row) - this.loading_height
+                    );
                     // Only adjust for the loading row going away once
-                    loading_height = 0;
+                    this.loading_height = 0;
                 });
 
             yield row.view.load_contacts();

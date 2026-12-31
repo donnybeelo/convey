@@ -301,9 +301,7 @@ public class ConversationEmail : Gtk.Box, Convey.BaseInterface {
         // Build the menu when it is about to be shown. Not via
         // GtkMenuButton::activate: that is an action signal, emitted to
         // *cause* the popup, so it never fires for a pointer click.
-        this.email_menubutton.set_create_popup_func(
-            (button) => update_email_menu()
-        );
+        this.email_menubutton.set_create_popup_func(on_create_email_menu);
         var context_click = new Gtk.GestureClick();
         context_click.button = Gdk.BUTTON_SECONDARY;
         context_click.pressed.connect((n, x, y) => {
@@ -654,7 +652,7 @@ public class ConversationEmail : Gtk.Box, Convey.BaseInterface {
             });
         view.internal_resource_loaded.connect(on_resource_loaded);
         view.save_image.connect(on_save_image);
-        view.selection_changed.connect((has_selection) => {
+        view.selection_changed.connect((view, has_selection) => {
                 this.body_selection_message = has_selection ? view : null;
                 body_selection_changed(has_selection);
             });
@@ -806,6 +804,13 @@ public class ConversationEmail : Gtk.Box, Convey.BaseInterface {
         }
 
         update_email_menu();
+    }
+
+    private static void on_create_email_menu(Gtk.MenuButton button) {
+        var view = button.get_ancestor(typeof(ConversationEmail)) as ConversationEmail;
+        if (view != null) {
+            view.update_email_menu();
+        }
     }
 
     private void update_email_menu() {

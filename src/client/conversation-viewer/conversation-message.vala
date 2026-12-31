@@ -252,8 +252,8 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
             // popover from a click on the child itself.
             var click = new Gtk.GestureClick();
             click.button = 0;
-            click.released.connect(() => {
-                var box_child = child as Gtk.FlowBoxChild;
+            click.released.connect((click, n_press, x, y) => {
+                var box_child = click.get_widget() as Gtk.FlowBoxChild;
                 if (box_child != null) {
                     child_activated(box_child);
                 }
@@ -399,6 +399,7 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
 
     private Components.InfoBar? remote_images_info_bar = null;
     private Components.InfoBar? autocrypt_info_bar = null;
+    private uint8[]? autocrypt_keydata = null;
     private string? body_html = null;
 
     private Gtk.Widget? body_placeholder = null;
@@ -1154,9 +1155,10 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
             // Translators: Info bar button label
             _("Import Key"), 1
         );
+        this.autocrypt_keydata = keydata;
         this.autocrypt_info_bar.response.connect((response_id) => {
             if (response_id == 1) {
-                this.import_autocrypt_key.begin(keydata);
+                this.import_autocrypt_key.begin(this.autocrypt_keydata);
             }
             this.info_bars.remove(this.autocrypt_info_bar);
         });
@@ -1689,32 +1691,37 @@ public class ConversationMessage : Gtk.Box, Convey.BaseInterface {
         // Escape text and especially URLs since we got them from the
         // HREF, and Gtk.Label.set_markup is a strict parser.
 
-        var main = get_root() as Application.MainWindow;
-
         good_link.set_markup(
             Markup.printf_escaped("<a href=\"%s\">%s</a>", text_href, text_label)
         );
-        good_link.activate_link.connect((label, uri) => {
-                link_popover.popdown();
-                main.application.show_uri.begin(uri);
-                return Gdk.EVENT_STOP;
-            }
-        );
+        good_link.activate_link.connect(on_popover_link_activated);
 
         bad_link.set_markup(
             Markup.printf_escaped("<a href=\"%s\">%s</a>", anchor_href, anchor_label)
         );
-        bad_link.activate_link.connect((label, uri) => {
-                link_popover.popdown();
-                main.application.show_uri.begin(uri);
-                return Gdk.EVENT_STOP;
-            }
-        );
+        bad_link.activate_link.connect(on_popover_link_activated);
 
         link_popover.set_parent(this.web_view);
         link_popover.set_pointing_to(location);
-        link_popover.closed.connect_after(() => { link_popover.destroy(); });
+        link_popover.closed.connect_after((popover) => {
+            GLib.Idle.add(() => {
+                popover.unparent();
+                return GLib.Source.REMOVE;
+            });
+        });
         link_popover.popup();
+    }
+
+    private bool on_popover_link_activated(Gtk.Label label, string uri) {
+        var popover = label.get_ancestor(typeof(Gtk.Popover)) as Gtk.Popover;
+        if (popover != null) {
+            popover.popdown();
+        }
+        var main = get_root() as Application.MainWindow;
+        if (main != null) {
+            main.application.show_uri.begin(uri);
+        }
+        return Gdk.EVENT_STOP;
     }
 
     private void on_selection_changed() {
