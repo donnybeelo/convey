@@ -628,7 +628,7 @@ public class Application.MainWindow :
             title = _("%s — %s").printf(folder_name, account_name);
         }
         this.title = title;
-        this.conversation_list_page.title = account_name ?? "";
+        this.conversation_list_page.title = account_name ?? title;
         this.conversation_list_title.title = account_name ?? "";
         // Only show the address when it isn't already the title
         string address = (

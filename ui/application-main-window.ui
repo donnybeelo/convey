@@ -277,6 +277,7 @@
 
                 <property name="sidebar">
                   <object class="AdwNavigationPage">
+                    <property name="title" translatable="yes">Conversations</property>
                     <property name="child">
                       <object class="AdwOverlaySplitView" id="inner_view">
                         <property name="min-sidebar-width">220</property>
@@ -346,6 +347,7 @@
 
                         <property name="content">
                           <object class="AdwNavigationPage" id="conversation_list_page">
+                            <property name="title">Convey</property>
                             <property name="tag">conversation_list</property>
                             <style>
                               <class name="conversation-list-page"/>
