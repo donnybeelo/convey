@@ -26,6 +26,8 @@ public class ConversationViewer : Adw.Bin, Convey.BaseInterface {
     private bool restoring_scroll = false;
     private bool restore_scroll_queued = false;
 
+    public bool composing { get; private set; default = false; }
+
     /** Returns the currently displayed composer if any. */
     public Composer.Widget? current_composer {
         get; private set; default = null;
@@ -140,6 +142,7 @@ public class ConversationViewer : Adw.Bin, Convey.BaseInterface {
             this.composer_page.child = box;
             this.page_before_composing = get_visible_child();
             set_visible_child(this.composer_page);
+            this.composing = true;
             composer.update_window_title();
         }
     }
@@ -521,6 +524,7 @@ public class ConversationViewer : Adw.Bin, Convey.BaseInterface {
 
     private void on_composer_closed() {
         this.current_composer = null;
+        this.composing = false;
         if (get_visible_child() == this.composer_page) {
             set_visible_child(this.page_before_composing ?? this.conversation_page);
 

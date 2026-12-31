@@ -1676,6 +1676,10 @@ public class Application.MainWindow :
         this.conversation_viewer_actions_revealer.bind_property(
             "reveal-child", this.conversation_viewer.headerbar, "compact", SYNC_CREATE
         );
+        this.conversation_viewer.bind_property(
+            "composing", this.conversation_viewer_actions_revealer, "visible",
+            SYNC_CREATE | INVERT_BOOLEAN
+        );
 
         // Left/Right walk the keyboard focus across the panes. The
         // conversation viewer gets no handler of its own: its message
