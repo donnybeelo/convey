@@ -1045,6 +1045,7 @@ public class ConversationList.View : Adw.Bin, Convey.BaseInterface {
         } else if (this.to_restore_row != null &&
                    this.to_restore_row.get_parent() == this.list) {
             this.list.select_row(this.to_restore_row);
+            this.to_restore_row.grab_focus();
             this.to_restore_row = null;
         } else {
             restore_row();
