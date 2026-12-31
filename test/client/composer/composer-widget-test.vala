@@ -7,89 +7,6 @@
 
 public class Composer.WidgetTest : TestCase {
 
-
-    private class MockApplicationInterface :
-        GLib.Object,
-        Application.AccountInterface,
-        ApplicationInterface,
-        ValaUnit.TestAssertions,
-        ValaUnit.MockObject {
-
-
-        protected Gee.Queue<ValaUnit.ExpectedCall> expected {
-            get; set; default = new Gee.LinkedList<ValaUnit.ExpectedCall>();
-        }
-
-
-        internal Application.AccountContext? get_context_for_account(Convey.AccountInformation account)  {
-            try {
-                return object_call<Application.AccountContext?>(
-                    "get_account_contexts",
-                    {account},
-                    null
-                );
-            } catch (GLib.Error err) {
-                // fine
-                return null;
-            }
-        }
-
-        internal Gee.Collection<Application.AccountContext> get_account_contexts() {
-            try {
-                return object_call<Gee.Collection<Application.AccountContext>>(
-                    "get_account_contexts",
-                    {},
-                    Gee.Collection.empty()
-                );
-            } catch (GLib.Error err) {
-                // fine
-                return Gee.Collection.empty();
-            }
-        }
-
-        public void report_problem(Convey.ProblemReport report) {
-            try {
-                void_call("report_problem", {report});
-            } catch (GLib.Error err) {
-                // fine
-            }
-        }
-
-        internal async void send_composed_email(Widget composer) {
-            try {
-                void_call("send_composed_email", {composer});
-            } catch (GLib.Error err) {
-                // fine
-            }
-        }
-
-        internal async void save_composed_email(Widget composer) {
-            try {
-                void_call("save_composed_email", {composer});
-            } catch (GLib.Error err) {
-                // fine
-            }
-        }
-
-        internal async void discard_composed_email(Widget composer) {
-            try {
-                void_call("discard_composed_email", {composer});
-            } catch (GLib.Error err) {
-                // fine
-            }
-        }
-
-        internal GLib.File get_web_cache_dir() {
-            try {
-                return File.new_for_path(DirUtils.make_tmp("convey-widget-test-XXXXXX"));
-            } catch (GLib.Error err) {
-                // We'll assert later
-            }
-            GLib.assert_not_reached();
-        }
-    }
-
-
     private Application.AccountContext? account = null;
     private ApplicationInterface? application = null;
     private Application.Configuration? config = null;
@@ -113,6 +30,8 @@ public class Composer.WidgetTest : TestCase {
         add_test("load_context_reply_all_to_other_with_reply_to", load_context_reply_all_to_other_with_reply_to);
         add_test("load_context_forward", load_context_forward);
         add_test("to_composed_email", to_composed_email);
+        add_test("fits_phone_width", fits_phone_width);
+        add_test("discard_closes_box", discard_closes_box);
     }
 
     public override void set_up() {
@@ -145,6 +64,60 @@ public class Composer.WidgetTest : TestCase {
         this.application = null;
         this.config = null;
         this.account = null;
+    }
+
+    public void discard_closes_box() throws GLib.Error {
+        var widget = new Widget(this.application, this.config, this.account);
+        widget.load_empty_body.begin(null, this.async_completion);
+        widget.load_empty_body.end(async_result());
+
+        var box = new Box(widget, new Components.ConversationHeaderBar());
+        bool vanished = false;
+        box.vanished.connect(() => { vanished = true; });
+        widget.header.headerbar.activate_action("cmh.discard", null);
+
+        int64 deadline = GLib.get_monotonic_time() + 5 * GLib.TimeSpan.SECOND;
+        while (!vanished && GLib.get_monotonic_time() < deadline) {
+            GLib.MainContext.default().iteration(false);
+        }
+        assert_true(vanished, "Discarding did not close the composer box");
+    }
+
+    public void fits_phone_width() throws GLib.Error {
+        LayoutAssertions.set_up_display();
+        Widget.PresentationMode[] modes = { PANED, INLINE, INLINE_COMPACT };
+        foreach (double scale in LayoutAssertions.TEXT_SCALES) {
+            LayoutAssertions.set_text_scale(scale);
+            foreach (Widget.PresentationMode mode in modes) {
+                var widget = new Widget(this.application, this.config, this.account);
+                widget.load_empty_body.begin(null, this.async_completion);
+                widget.load_empty_body.end(async_result());
+                widget.set_mode(mode);
+                widget.header.narrow = true;
+
+                var content = new Gtk.Box(VERTICAL, 0);
+                if (mode == PANED) {
+                    var headerbar = new Components.ConversationHeaderBar();
+                    content.append(headerbar);
+                    content.append(new Box(widget, headerbar));
+                } else {
+                    widget.embed_header();
+                    content.append(new Gtk.ScrolledWindow() {
+                        child = widget,
+                        hscrollbar_policy = NEVER,
+                        vexpand = true
+                    });
+                }
+                var window = LayoutAssertions.show(content);
+
+                string? problem = LayoutAssertions.window_overflow(window);
+                assert_true(
+                    problem == null,
+                    "%s at text scale %g: %s".printf(mode.to_string(), scale, problem ?? "")
+                );
+                window.destroy();
+            }
+        }
     }
 
     public void load_empty_body() throws GLib.Error {

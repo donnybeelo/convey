@@ -25,6 +25,15 @@ int main(string[] args) {
     // the meson test env because it must be in place before Gtk.init().
     Environment.set_variable("GTK_A11Y", "none", true);
 
+    try {
+        string home = GLib.DirUtils.make_tmp("convey-client-test-XXXXXX");
+        Environment.set_variable("XDG_DATA_HOME", home + "/data", true);
+        Environment.set_variable("XDG_CONFIG_HOME", home + "/config", true);
+        Environment.set_variable("XDG_CACHE_HOME", home + "/cache", true);
+    } catch (GLib.Error err) {
+        GLib.error("Unable to create a test home: %s", err.message);
+    }
+
     /*
      * Initialise all the things.
      */
@@ -60,6 +69,7 @@ int main(string[] args) {
     // block every background thread if a web process is started at the
     // same time, and email bodies then never load.
     client.add_suite(new ConversationListBoxTest().steal_suite());
+    client.add_suite(new ConversationViewerTest().steal_suite());
     client.add_suite(new Composer.WebViewTest().steal_suite());
     client.add_suite(new Composer.WidgetTest().steal_suite());
     client.add_suite(new Util.Cache.Test().steal_suite());
