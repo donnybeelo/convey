@@ -68,6 +68,10 @@ convey-conversation-viewer headerbar > windowhandle > box {
   padding-left: 12px;
 }
 
+convey-conversation-viewer headerbar.convey-composer-header > windowhandle > box {
+  padding-left: 6px;
+}
+
 #outer-split.scrolled-under convey-conversation-viewer headerbar,
 #outer-split.viewer-scrolled-under .conversation-subject {
   box-shadow: inset 1px 0 var(--sidebar-border-color);

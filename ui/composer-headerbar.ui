@@ -4,6 +4,9 @@
     <property name="child">
       <object class="AdwHeaderBar" id="headerbar">
         <property name="show-back-button">False</property>
+        <style>
+          <class name="convey-composer-header"/>
+        </style>
         <child type="title">
           <object class="GtkBox">
             <property name="visible">False</property>
