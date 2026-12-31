@@ -47,12 +47,20 @@ public class Application.MainWindowTest : TestCase {
 
     public void fits_every_size() throws GLib.Error {
         LayoutAssertions.set_up_display();
-        int[] widths = { LayoutAssertions.PHONE_WIDTH, 600, 1000, 1400 };
+        int[] breakpoints = breakpoint_widths();
         Page[] pages = { FOLDERS, CONVERSATIONS, VIEWER, COMPOSER };
 
         foreach (double scale in LayoutAssertions.TEXT_SCALES) {
             LayoutAssertions.set_text_scale(scale);
+            int[] widths = { LayoutAssertions.PHONE_WIDTH };
+            foreach (int breakpoint in breakpoints) {
+                widths += (int) (breakpoint * scale) + 1;
+            }
             foreach (int width in widths) {
+                if (width > screen_width()) {
+                    GLib.Test.message("Skipping %d wide, the screen is narrower", width);
+                    continue;
+                }
                 foreach (Page page in pages) {
                     var window = new MainWindow(this.client);
                     window.maximized = false;
@@ -62,6 +70,7 @@ public class Application.MainWindowTest : TestCase {
                     show_page(window, page);
                     LayoutAssertions.iterate();
 
+                    assert_equal<int?>(window.get_width(), width, "Window width");
                     string? problem = LayoutAssertions.window_overflow(
                         window, width, LayoutAssertions.PHONE_HEIGHT
                     );
@@ -76,6 +85,28 @@ public class Application.MainWindowTest : TestCase {
                 }
             }
         }
+    }
+
+    private int screen_width() {
+        var monitors = Gdk.Display.get_default().get_monitors();
+        var monitor = (Gdk.Monitor) monitors.get_item(0);
+        return monitor.geometry.width;
+    }
+
+    /** The width of every max-width breakpoint in the main window, in sp. */
+    private int[] breakpoint_widths() throws GLib.Error {
+        string ui = (string) GLib.resources_lookup_data(
+            "/net/donnybeelo/Convey/application-main-window.ui", NONE
+        ).get_data();
+        int[] widths = {};
+        GLib.MatchInfo match;
+        new GLib.Regex("max-width: (\\d+)sp").match(ui, 0, out match);
+        while (match.matches()) {
+            widths += int.parse(match.fetch(1));
+            match.next();
+        }
+        assert_true(widths.length > 0, "No breakpoints found");
+        return widths;
     }
 
     private void show_page(MainWindow window, Page page) {

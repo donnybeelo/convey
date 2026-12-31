@@ -118,7 +118,7 @@ fedora:
   script:
     - meson setup --buildtype=debug "$BUILD_DIR"
     - meson compile -C "$BUILD_DIR"
-    - xvfb-run -a dbus-run-session -- meson test -v --no-stdsplit -C "$BUILD_DIR" "$TEST_ARGS"
+    - xvfb-run -a -s "-screen 0 2048x1536x24" dbus-run-session -- meson test -v --no-stdsplit -C "$BUILD_DIR" "$TEST_ARGS"
     - meson install -C "$BUILD_DIR"
   artifacts:
     when: 'always'

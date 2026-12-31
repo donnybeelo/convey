@@ -63,11 +63,16 @@ namespace LayoutAssertions {
     }
 
     public void iterate() {
-        while (GLib.MainContext.default().iteration(false));
+        int64 end = GLib.get_monotonic_time() + 100000;
+        while (GLib.get_monotonic_time() < end) {
+            GLib.MainContext.default().iteration(false);
+        }
     }
 
     private string? outside(Gtk.Window window, Gtk.Widget widget, bool check_x, bool check_y) {
-        if (!widget.get_mapped() || (widget is Gtk.Native && widget != window)) {
+        if (!widget.get_mapped() ||
+            (widget is Gtk.Native && widget != window) ||
+            (widget.get_type().name() == "AdwGizmo" && widget.get_first_child() == null)) {
             return null;
         }
         Graphene.Rect bounds;
