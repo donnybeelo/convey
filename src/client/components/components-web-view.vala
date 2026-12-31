@@ -295,7 +295,7 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
         }
         set {
             _monospace_font = value;
-            Pango.FontDescription font = Pango.FontDescription.from_string(value);
+            Pango.FontDescription font = Pango.FontDescription.from_string(_monospace_font);
             WebKit.Settings settings = get_settings();
             settings.monospace_font_family = font.get_family();
             settings.default_monospace_font_size = (uint) (to_wk2_font_size(font) / this.font_scale);
