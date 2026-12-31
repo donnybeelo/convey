@@ -1,3 +1,53 @@
+Version 51.1
+~~~~~~~~~~~~
+Released: 2026-12-31
+
+Features:
+ * Emails fit the width of the viewer, and can be zoomed or pinch-zoomed beyond that
+ * Message zoom follows the desktop's document font size
+ * Next and previous match buttons in Find in Conversation
+ * A bottom bar with actions when selecting conversations
+ * Mark as Not Junk in the conversation menu
+ * Move, archive and delete messages straight from search results
+ * Open in Window in the message menu
+ * Recipients are tucked into a details popover
+ * Show quoted text in the composer with a toggle
+ * Add accounts from GNOME Online Accounts within Manage Accounts
+ * The conversation subject can be selected and copied
+ * Right-click message headers for their menu
+ * Ask before attaching files requested by mailto: links
+ * Keep decrypted PGP subjects in the keyring
+ * Use the host's ~/.gnupg in the Flatpak, with narrower home folder access
+
+Bug fixes:
+ * Fix memory growing each time a conversation is opened
+ * Fix folders showing another folder's unread count
+ * Fix manual account setup missing the sending server's details
+ * Fix the window going blank with Large Text and a resized sidebar
+ * Fix repeated certificate trust prompts for S/MIME signed email
+ * Fix "No Conversations Found" showing under new mail
+ * Fix "Copy to folder" freezing the app
+ * Fix single-key shortcuts
+ * Show very long emails in full
+ * Send queued email before quitting, including mail stuck in the Outbox
+ * Retry moving email when Gmail rejects the copy
+ * Show only the actions that apply in the conversation menus
+ * Ctrl+click selects only the clicked conversation
+ * Fix Shift+arrow selections starting from the wrong conversation after deleting
+ * Close the inline composer when switching conversations
+ * Return to the previous conversation when the composer closes
+ * Only save drafts when the addresses entered are valid
+ * Fix duplicate and lost drafts
+ * Stop quoted HTML from breaking out of the composer quote
+ * Fix the Insert Emoji shortcut in the composer
+ * Stop some emails from growing forever
+ * Keep the reading position when the viewer is resized
+ * Fix the conversation list overflowing narrow windows
+ * Fix the Starred folder
+ * Clearer unread count badges
+ * Wrap long text in info bars
+ * Make clear that declining an untrusted certificate is temporary
+
 Version 51.0
 ~~~~~~~~~~~~
 Released: 2026-10-22

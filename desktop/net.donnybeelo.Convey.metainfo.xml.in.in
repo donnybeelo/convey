@@ -76,6 +76,58 @@
   <translation type="gettext">convey</translation>
 
   <releases>
+    <release version="51.1" date="2026-12-31">
+      <description>
+        <p>Features:</p>
+        <ul>
+          <li>Emails fit the width of the viewer, and can be zoomed or pinch-zoomed beyond that</li>
+          <li>Message zoom follows the desktop's document font size</li>
+          <li>Next and previous match buttons in Find in Conversation</li>
+          <li>A bottom bar with actions when selecting conversations</li>
+          <li>Mark as Not Junk in the conversation menu</li>
+          <li>Move, archive and delete messages straight from search results</li>
+          <li>Open in Window in the message menu</li>
+          <li>Recipients are tucked into a details popover</li>
+          <li>Show quoted text in the composer with a toggle</li>
+          <li>Add accounts from GNOME Online Accounts within Manage Accounts</li>
+          <li>The conversation subject can be selected and copied</li>
+          <li>Right-click message headers for their menu</li>
+          <li>Ask before attaching files requested by mailto: links</li>
+          <li>Keep decrypted PGP subjects in the keyring</li>
+          <li>Use the host's ~/.gnupg in the Flatpak, with narrower home folder access</li>
+        </ul>
+        <p>Bug fixes:</p>
+        <ul>
+          <li>Fix memory growing each time a conversation is opened</li>
+          <li>Fix folders showing another folder's unread count</li>
+          <li>Fix manual account setup missing the sending server's details</li>
+          <li>Fix the window going blank with Large Text and a resized sidebar</li>
+          <li>Fix repeated certificate trust prompts for S/MIME signed email</li>
+          <li>Fix "No Conversations Found" showing under new mail</li>
+          <li>Fix "Copy to folder" freezing the app</li>
+          <li>Fix single-key shortcuts</li>
+          <li>Show very long emails in full</li>
+          <li>Send queued email before quitting, including mail stuck in the Outbox</li>
+          <li>Retry moving email when Gmail rejects the copy</li>
+          <li>Show only the actions that apply in the conversation menus</li>
+          <li>Ctrl+click selects only the clicked conversation</li>
+          <li>Fix Shift+arrow selections starting from the wrong conversation after deleting</li>
+          <li>Close the inline composer when switching conversations</li>
+          <li>Return to the previous conversation when the composer closes</li>
+          <li>Only save drafts when the addresses entered are valid</li>
+          <li>Fix duplicate and lost drafts</li>
+          <li>Stop quoted HTML from breaking out of the composer quote</li>
+          <li>Fix the Insert Emoji shortcut in the composer</li>
+          <li>Stop some emails from growing forever</li>
+          <li>Keep the reading position when the viewer is resized</li>
+          <li>Fix the conversation list overflowing narrow windows</li>
+          <li>Fix the Starred folder</li>
+          <li>Clearer unread count badges</li>
+          <li>Wrap long text in info bars</li>
+          <li>Make clear that declining an untrusted certificate is temporary</li>
+        </ul>
+      </description>
+    </release>
     <release version="51.0" date="2026-10-22">
       <description>
         <p>Features:</p>
