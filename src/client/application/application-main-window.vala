@@ -590,6 +590,10 @@ public class Application.MainWindow :
         base_unref();
     }
 
+    public void show_conversation_list() {
+        this.outer_view.show_content = false;
+    }
+
     public void bind_narrow(GLib.Object target, string property) {
         this.inner_view.bind_property(
             "collapsed", target, property, BindingFlags.SYNC_CREATE

@@ -532,6 +532,10 @@ public class ConversationViewer : Adw.Bin, Convey.BaseInterface {
             var main_window = get_root() as Application.MainWindow;
             if (main_window != null) {
                 main_window.update_title();
+                if (this.selection_while_composing == null ||
+                    this.selection_while_composing.is_empty) {
+                    main_window.show_conversation_list();
+                }
 
                 if (this.selection_while_composing != null) {
                     var conversation_list = main_window.conversation_list_view;
