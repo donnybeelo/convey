@@ -884,6 +884,9 @@ public class ConversationList.View : Adw.Bin, Convey.BaseInterface {
                     (this.last_modifier_type & Gdk.ModifierType.CONTROL_MASK) ==
                         Gdk.ModifierType.CONTROL_MASK) {
                     this.selection_mode_enabled = true;
+                    if ((this.last_modifier_type & Gdk.ModifierType.SHIFT_MASK) == 0) {
+                        this.list.unselect_all();
+                    }
                 } else {
                     conversation_activated(((Row) row).conversation, 1);
                 }
