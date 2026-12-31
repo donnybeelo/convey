@@ -424,7 +424,7 @@ public class Composer.Widget : Adw.Bin, Convey.BaseInterface {
     private bool _can_delete_quote = false;
 
     private Container? container {
-        get { return this.parent as Container; }
+        get { return get_ancestor(typeof(Container)) as Container; }
     }
 
     private ApplicationInterface application;

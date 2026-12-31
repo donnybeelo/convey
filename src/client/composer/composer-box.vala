@@ -46,7 +46,10 @@ public class Composer.Box : Gtk.Frame, Composer.Container {
         this.vexpand = true;
         this.vexpand_set = true;
 
-        this.child = this.composer;
+        this.child = new Gtk.ScrolledWindow() {
+            child = this.composer,
+            hscrollbar_policy = Gtk.PolicyType.NEVER
+        };
         show();
     }
 
@@ -55,6 +58,7 @@ public class Composer.Box : Gtk.Frame, Composer.Container {
         vanished();
 
         this.headerbar.remove_conversation_header(composer.header.headerbar);
+        ((Gtk.ScrolledWindow) this.child).child = null;
         this.child = null;
         destroy();
     }
