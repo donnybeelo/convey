@@ -101,6 +101,9 @@ public class Composer.WidgetTest : TestCase {
         add_test("load_empty_body_to", load_empty_body_to);
         add_test("load_mailto", load_mailto);
         add_test("load_mailto_empty", load_mailto_empty);
+        add_test("load_mailto_attach_accepted", load_mailto_attach_accepted);
+        add_test("load_mailto_attach_declined", load_mailto_attach_declined);
+        add_test("load_mailto_attach_not_shown", load_mailto_attach_not_shown);
         add_test("load_context_edit", load_context_edit);
         add_test("load_context_reply_sender", load_context_reply_sender);
         add_test("load_context_reply_sender_with_reply_to", load_context_reply_sender_with_reply_to);
@@ -179,6 +182,29 @@ public class Composer.WidgetTest : TestCase {
         widget.load_mailto.end(async_result());
 
         assert_equal(widget.to, "");
+    }
+
+    public void load_mailto_attach_accepted() throws GLib.Error {
+        assert_mailto_attach("attach", "attach", 1);
+        assert_mailto_attach("attachment", "attach", 1);
+    }
+
+    public void load_mailto_attach_declined() throws GLib.Error {
+        assert_mailto_attach("attach", "cancel", 0);
+        assert_mailto_attach("attachment", "cancel", 0);
+    }
+
+    public void load_mailto_attach_not_shown() throws GLib.Error {
+        GLib.File file = new_attachment();
+        var widget = new Widget(this.application, this.config, this.account);
+        widget.load_mailto.begin(
+            "mailto:mailto@example.com?attach=" + file.get_path(),
+            this.async_completion
+        );
+        widget.load_mailto.end(async_result());
+        assert_equal(widget.to, "mailto@example.com");
+        assert_attached(widget, 0);
+        file.delete();
     }
 
     public void load_context_edit() throws GLib.Error {
@@ -428,6 +454,49 @@ public class Composer.WidgetTest : TestCase {
             composed.references.to_rfc822_string(),
             "<1234@local.machine.example> <5678@local.machine.example>"
         );
+    }
+
+    private GLib.File new_attachment() throws GLib.Error {
+        GLib.FileIOStream stream;
+        GLib.File file = GLib.File.new_tmp("convey-widget-test-XXXXXX", out stream);
+        stream.output_stream.write("test".data);
+        stream.close();
+        return file;
+    }
+
+    private void assert_attached(Widget widget, int count) throws GLib.Error {
+        widget.to_composed_email.begin(null, false, this.async_completion);
+        var composed = widget.to_composed_email.end(async_result());
+        assert_equal<int?>(composed.attached_files.size, count);
+    }
+
+    private void assert_mailto_attach(string param,
+                                      string response,
+                                      int expected) throws GLib.Error {
+        GLib.File file = new_attachment();
+        var widget = new Widget(this.application, this.config, this.account);
+        var window = new Adw.Window();
+        window.content = widget;
+        window.present();
+
+        widget.load_mailto.begin(
+            "mailto:mailto@example.com?%s=%s".printf(param, file.get_path()),
+            this.async_completion
+        );
+        while (window.visible_dialog == null) {
+            this.main_loop.iteration(true);
+        }
+        var dialog = window.visible_dialog as Adw.AlertDialog;
+        assert_non_null(dialog);
+        assert_true(file.get_path() in dialog.body);
+        assert_equal(dialog.default_response, "cancel");
+        dialog.response(response);
+        widget.load_mailto.end(async_result());
+
+        assert_attached(widget, expected);
+        window.content = null;
+        window.destroy();
+        file.delete();
     }
 
     private Convey.Email load_email(string text)

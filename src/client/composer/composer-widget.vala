@@ -659,16 +659,67 @@ public class Composer.Widget : Adw.Bin, Convey.BaseInterface {
             Gee.List<string> attachments = new Gee.LinkedList<string>();
             attachments.add_all(headers.get("attach"));
             attachments.add_all(headers.get("attachment"));
-            foreach (string attachment in attachments) {
-                try {
-                    add_attachment_part(File.new_for_commandline_arg(attachment));
-                } catch (Error err) {
-                    attachment_failed(err.message);
-                }
-            }
             yield finish_loading(body, "", false);
             update_extended_headers();
+
+            var files = new Gee.ArrayList<GLib.File>();
+            foreach (string attachment in attachments) {
+                files.add(File.new_for_commandline_arg(attachment));
+            }
+            if (!files.is_empty && yield confirm_link_attachments(files)) {
+                foreach (GLib.File file in files) {
+                    try {
+                        add_attachment_part(file);
+                    } catch (Error err) {
+                        attachment_failed(err.message);
+                    }
+                }
+            }
         }
+    }
+
+    /** Asks if files specified by a mailto: link should be attached. */
+    private async bool confirm_link_attachments(Gee.List<GLib.File> files) {
+        if (get_root() == null) {
+            return false;
+        }
+
+        var names = new StringBuilder();
+        foreach (GLib.File file in files) {
+            names.append_c('\n');
+            string name = file.get_parse_name();
+            unichar c;
+            for (int i = 0; name.get_next_char(ref i, out c);) {
+                UnicodeType type = c.type();
+                if (c.iscntrl() || type == FORMAT ||
+                    type == LINE_SEPARATOR || type == PARAGRAPH_SEPARATOR) {
+                    c = 0xFFFD;
+                }
+                names.append_unichar(c);
+            }
+        }
+
+        var dialog = new Adw.AlertDialog(
+            /// Translators: Dialog heading when a mailto: link
+            /// specifies files to be attached
+            ngettext(
+                "Attach File From Link?",
+                "Attach Files From Link?",
+                files.size
+            ),
+            /// Translators: Dialog body when a mailto: link specifies
+            /// files to be attached, followed by a list of files
+            ngettext(
+                "The link you opened wants to attach a file from your computer. Only attach it if you were expecting this.",
+                "The link you opened wants to attach files from your computer. Only attach them if you were expecting this.",
+                files.size
+            ) + "\n" + names.str
+        );
+        dialog.add_response("cancel", _("_Don’t Attach"));
+        dialog.add_response("attach", _("_Attach"));
+        dialog.default_response = "cancel";
+        dialog.close_response = "cancel";
+        return (yield dialog.choose(this, null)) == "attach";
     }
 
     /**
