@@ -2601,7 +2601,8 @@ public class Application.MainWindow :
                 // When not doing autoselect, we never get
                 // conversations_selected firing from the convo list,
                 // so we need to stop the loading spinner here.
-                if (!this.application.config.autoselect &&
+                if ((!this.application.config.autoselect ||
+                     this.conversation_viewer.empty_page != null) &&
                     this.conversation_list_view.selected.size == 0) {
                     this.conversation_viewer.show_none_selected();
                     update_conversation_actions(NONE);
