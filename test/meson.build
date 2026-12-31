@@ -232,11 +232,14 @@ test(
   # which warns when there is no accessibility bus -- fatal under the test
   # harness. GNOME's CI sandbox does provide one, but a plain
   # `flatpak-builder --run` sandbox does not.
+  #
+  # GDK_DEBUG: stops GtkApplication using portals inside a Flatpak sandbox.
   env: [
     'FOLKS_BACKENDS_ALLOWED=key-file',
     'FOLKS_PRIMARY_STORE=key-file',
     'GTK_IM_MODULE=gtk-im-context-simple',
     'GTK_A11Y=none',
+    'GDK_DEBUG=no-portals',
     'GIO_USE_NETWORK_MONITOR=base',
     'GIO_USE_PROXY_RESOLVER=dummy'
   ],
