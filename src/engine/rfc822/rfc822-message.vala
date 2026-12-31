@@ -130,8 +130,6 @@ public class Convey.RFC822.Message : BaseObject, EmailHeaderSet {
 
     public bool is_encrypted { get; private set; default = false; }
 
-    public GMime.SignatureList? signatures { get; private set; default = null; }
-
     /** The Subject from OpenPGP protected headers, available after {@link decrypt}. */
     public string? protected_subject { get; private set; default = null; }
 
@@ -798,10 +796,7 @@ public class Convey.RFC822.Message : BaseObject, EmailHeaderSet {
     private void decrypt_inline_pgp(GMime.Object node) {
         foreach (GMime.TextPart text in find_inline_pgp(node)) {
             try {
-                GMime.DecryptResult? result = text.openpgp_decrypt(NONE, null);
-                if (result != null && result.signatures != null) {
-                    this.signatures = result.signatures;
-                }
+                text.openpgp_decrypt(NONE, null);
             } catch (GLib.Error err) {
                 warning("Unable to decrypt inline PGP: %s", err.message);
             }
@@ -863,11 +858,7 @@ public class Convey.RFC822.Message : BaseObject, EmailHeaderSet {
                     node = encrypted.decrypt(NONE, null, out result);
                     this.is_encrypted = true;
                     was_decrypted = true;
-                    if (result.signatures != null) {
-                        this.signatures = result.signatures;
-                    }
                 } else if (signed != null) {
-                    this.signatures = signed.verify(NONE);
                     node = signed.get_part(0);
                 } else {
                     break;
