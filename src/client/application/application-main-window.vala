@@ -322,6 +322,7 @@ public class Application.MainWindow :
     private int default_max_sidebar_width;
     private double default_sidebar_width_fraction;
     private bool sidebar_dragged = false;
+    private bool custom_sidebar_width = false;
     [GtkChild] private unowned Gtk.Widget folder_resize_handle;
     private double folder_drag_start_width;
     private int default_folder_list_width;
@@ -1562,13 +1563,14 @@ public class Application.MainWindow :
         this.default_max_sidebar_width = (int) this.outer_view.max_sidebar_width;
         this.default_sidebar_width_fraction = this.outer_view.sidebar_width_fraction;
         if (config.sidebar_width_fraction > 0) {
+            this.custom_sidebar_width = true;
             this.outer_view.min_sidebar_width = 360;
-            this.outer_view.max_sidebar_width = int.MAX;
             this.outer_view.sidebar_width_fraction = config.sidebar_width_fraction;
         }
         var sidebar_reset = new Gtk.GestureClick();
         sidebar_reset.pressed.connect((n_press, x, y) => {
             if (n_press == 2) {
+                this.custom_sidebar_width = false;
                 this.outer_view.min_sidebar_width = this.default_min_sidebar_width;
                 this.outer_view.max_sidebar_width = this.default_max_sidebar_width;
                 this.outer_view.sidebar_width_fraction = this.default_sidebar_width_fraction;
@@ -2983,6 +2985,14 @@ public class Application.MainWindow :
         return true;
     }
 
+    public override void size_allocate(int width, int height, int baseline) {
+        if (this.custom_sidebar_width &&
+            this.outer_view.max_sidebar_width != width) {
+            this.outer_view.max_sidebar_width = width;
+        }
+        base.size_allocate(width, height, baseline);
+    }
+
     [GtkCallback]
     private void on_outer_view_changed(GLib.Object object, ParamSpec pspec) {
         this.sidebar_resize_handle.visible = !this.outer_view.collapsed;
@@ -3017,8 +3027,8 @@ public class Application.MainWindow :
         }
         int total = this.outer_view.get_width();
         double width = (this.sidebar_drag_start_width + dx).clamp(360, total - 360);
+        this.custom_sidebar_width = true;
         this.outer_view.min_sidebar_width = 360;
-        this.outer_view.max_sidebar_width = total;
         this.outer_view.sidebar_width_fraction = width / total;
         this.sidebar_dragged = true;
     }
