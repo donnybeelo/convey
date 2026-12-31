@@ -179,11 +179,18 @@ internal class Convey.Imap.AccountSession : Convey.Imap.SessionObject {
             Gee.List<MailboxInformation>? mailboxes = yield send_list_async(
                 session, path, false, cancellable
             );
-            if (mailboxes.is_empty) {
+            MailboxInformation? mailbox_info = null;
+            foreach (MailboxInformation info in mailboxes) {
+                if (session.get_path_for_mailbox(
+                        this.root, info.mailbox).equal_to(path)) {
+                    mailbox_info = info;
+                    break;
+                }
+            }
+            if (mailbox_info == null) {
                 throw_not_found(path);
             }
 
-            MailboxInformation mailbox_info = mailboxes.get(0);
             Imap.FolderProperties? props = null;
             if (!mailbox_info.attrs.is_no_select) {
                 StatusData status = yield send_status_async(
@@ -447,14 +454,19 @@ internal class Convey.Imap.AccountSession : Convey.Imap.SessionObject {
                                              response.to_string());
         }
 
-        if (status_results.size != 1) {
-            throw new ImapError.INVALID("Invalid result count (%d) \"%s\" STATUS: %s",
-                                        status_results.size,
+        StatusData? status = null;
+        foreach (StatusData status_data in status_results) {
+            if (status_data.mailbox.equal_to(mailbox)) {
+                status = status_data;
+            }
+        }
+        if (status == null) {
+            throw new ImapError.INVALID("No result for \"%s\" STATUS: %s",
                                         mailbox.to_string(),
                                         response.to_string());
         }
 
-        return status_results[0];
+        return status;
     }
 
     private async StatusResponse send_command_async(ClientSession session,
