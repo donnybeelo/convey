@@ -10,6 +10,8 @@
  */
 [GtkTemplate (ui = "/net/donnybeelo/Convey/components-info-bar.ui")]
 public class Components.InfoBar : Gtk.Box {
+    private const string RESPONSE_ID_KEY = "convey-response-id";
+
     public signal void response(int response_id);
     /**
      * A short, human-readable status message.
@@ -174,12 +176,15 @@ public class Components.InfoBar : Gtk.Box {
 
     public Gtk.Button add_button(string button_text, int response_id) {
         var button = new Gtk.Button.with_mnemonic(button_text);
-        button.clicked.connect(() => {
-            response(response_id);
-        });
+        button.set_data<int>(RESPONSE_ID_KEY, response_id);
+        button.clicked.connect(on_response_button_clicked);
         get_action_area().append(button);
         button.visible = true;
         return button;
+    }
+
+    private void on_response_button_clicked(Gtk.Button button) {
+        response(button.get_data<int>(RESPONSE_ID_KEY));
     }
 
     private void update_plugin_primary_button() {

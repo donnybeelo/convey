@@ -93,6 +93,7 @@ test_client_sources = [
   'client/components/components-web-view-test.vala',
   'client/composer/composer-web-view-test.vala',
   'client/composer/composer-widget-test.vala',
+  'client/conversation-viewer/conversation-list-box-test.vala',
   'client/util/util-cache-test.vala',
   'client/util/util-email-test.vala',
   'client/util/util-js-test.vala',

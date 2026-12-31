@@ -306,6 +306,10 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
 
     private weak string? body = null;
 
+    // Load deferred until the view is mapped, see load_html
+    private string? pending_html = null;
+    private string? pending_base_uri = null;
+
     private Application.Configuration config;
 
     private Gee.Map<string,Convey.Memory.Buffer> internal_resources =
@@ -461,14 +465,18 @@ public abstract class Components.WebView : WebKit.WebView, Convey.BaseInterface 
         if (this.get_mapped()) {
             base.load_html(body, base_uri ?? INTERNAL_URL_BODY);
         } else {
-            ulong handler_id = 0;
-            handler_id = this.map.connect(() => {
-                base.load_html(body, base_uri ?? INTERNAL_URL_BODY);
-                if (handler_id > 0) {
-                    this.disconnect(handler_id);
-                }
-            });
+            this.pending_html = body;
+            this.pending_base_uri = base_uri;
+            this.map.disconnect(on_map_load_pending);
+            this.map.connect(on_map_load_pending);
         }
+    }
+
+    private void on_map_load_pending() {
+        this.map.disconnect(on_map_load_pending);
+        string? html = (owned) this.pending_html;
+        string? base_uri = (owned) this.pending_base_uri;
+        base.load_html(html, base_uri ?? INTERNAL_URL_BODY);
     }
 
     /**

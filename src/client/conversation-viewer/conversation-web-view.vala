@@ -279,23 +279,25 @@ public class ConversationWebView : Components.WebView {
             Gtk.EventControllerScrollFlags.BOTH_AXES |
             Gtk.EventControllerScrollFlags.KINETIC
         );
-        unowned var controller = kinetic;
-        string fling = "flingHorizontally";
         if (this.scrolls_internally) {
-            fling = "flingPage";
             kinetic.scroll.connect(on_page_scroll);
         } else {
             kinetic.scroll.connect(on_horizontal_scroll);
         }
-        kinetic.decelerate.connect((vx, vy) => {
+        kinetic.decelerate.connect((controller, vx, vy) => {
                 if (controller.get_unit() == Gdk.ScrollUnit.SURFACE) {
                     vx *= MAGIC_SCROLL_FACTOR;
                     vy *= MAGIC_SCROLL_FACTOR;
                 }
-                call_js(Util.JS.callable(fling).double(vx).double(vy));
+                fling(vx, vy);
             });
-        kinetic.scroll_begin.connect(() => call_js(Util.JS.callable(fling).double(0).double(0)));
+        kinetic.scroll_begin.connect(() => fling(0, 0));
         add_controller(kinetic);
+    }
+
+    private void fling(double vx, double vy) {
+        string name = this.scrolls_internally ? "flingPage" : "flingHorizontally";
+        call_js(Util.JS.callable(name).double(vx).double(vy));
     }
 
     private bool on_page_scroll(Gtk.EventControllerScroll controller,
