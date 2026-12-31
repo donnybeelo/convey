@@ -2321,7 +2321,7 @@ public class Composer.Widget : Adw.Bin, Convey.BaseInterface {
                 tooltip.append("%s%s\n".printf(_("Reply-To: "), addr.to_full_display()));
             }
         }
-        this.header.set_recipients(label, tooltip.str.slice(0, -1));  // Remove trailing \n
+        this.header.set_recipients(label, tooltip.str.chomp());
     }
 
     private void on_toggle_action(SimpleAction? action, Variant? param) {
