@@ -47,9 +47,6 @@ public class Application.MainWindowTest : TestCase {
 
     public void fits_every_size() throws GLib.Error {
         LayoutAssertions.set_up_display();
-        GLib.Test.log_set_fatal_handler(
-            (domain, level, message) => !(domain == "Adwaita" && "exceeds" in message)
-        );
         int[] widths = { LayoutAssertions.PHONE_WIDTH, 600, 1000, 1400 };
         Page[] pages = { FOLDERS, CONVERSATIONS, VIEWER, COMPOSER };
 

@@ -37,6 +37,8 @@ public class Application.DecryptedSubjects : Convey.BaseObject {
                     this.subjects.set(id, root.get_string_member(id));
                 }
             }
+        } catch (GLib.DBusError.SERVICE_UNKNOWN err) {
+            debug("No keyring to load decrypted subjects from: %s", err.message);
         } catch (GLib.Error err) {
             warning("Unable to load decrypted subjects: %s", err.message);
         }
