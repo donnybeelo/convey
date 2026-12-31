@@ -72,6 +72,13 @@ convey-conversation-viewer headerbar.convey-composer-header > windowhandle > box
   padding-left: 6px;
 }
 
+#outer-split:not(.scrolled-under) > .content-pane convey-conversation-viewer headerbar {
+  background-image: linear-gradient(var(--border-color), var(--border-color));
+  background-size: 1px 50%;
+  background-position: left center;
+  background-repeat: no-repeat;
+}
+
 #outer-split.scrolled-under convey-conversation-viewer headerbar,
 #outer-split.viewer-scrolled-under .conversation-subject {
   box-shadow: inset 1px 0 var(--sidebar-border-color);
