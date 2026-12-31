@@ -358,6 +358,27 @@
                                     <property name="width-request">10</property>
                                   </object>
                                 </child>
+                                <child type="overlay">
+                                  <object class="GtkBox" id="compose_floating_box">
+                                    <property name="visible">False</property>
+                                    <property name="halign">end</property>
+                                    <property name="valign">end</property>
+                                    <property name="margin-end">18</property>
+                                    <property name="margin-bottom">18</property>
+                                    <child>
+                                      <object class="GtkButton" id="compose_floating_button">
+                                        <property name="tooltip_text" translatable="yes" context="tooltip">Compose Message</property>
+                                        <property name="icon-name">mail-message-new-symbolic</property>
+                                        <property name="action-name">app.compose</property>
+                                        <style>
+                                          <class name="circular"/>
+                                          <class name="suggested-action"/>
+                                          <class name="convey-compose-floating"/>
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
                                 <property name="child">
                               <object class="AdwToolbarView">
                                 <child type="top">
@@ -376,12 +397,16 @@
                                       </object>
                                     </child>
                                     <child>
-                                      <object class="GtkButton" id="compose_new_message_button">
-                                        <property name="focus_on_click">False</property>
-                                        <property name="receives_default">False</property>
-                                        <property name="tooltip_text" translatable="yes" context="tooltip">Compose Message</property>
-                                        <property name="icon-name">mail-message-new-symbolic</property>
-                                        <property name="action-name">app.compose</property>
+                                      <object class="GtkBox" id="compose_header_box">
+                                        <child>
+                                          <object class="GtkButton" id="compose_new_message_button">
+                                            <property name="focus_on_click">False</property>
+                                            <property name="receives_default">False</property>
+                                            <property name="tooltip_text" translatable="yes" context="tooltip">Compose Message</property>
+                                            <property name="icon-name">mail-message-new-symbolic</property>
+                                            <property name="action-name">app.compose</property>
+                                          </object>
+                                        </child>
                                       </object>
                                     </child>
                                     <child>
@@ -406,6 +431,35 @@
                                         <property name="receives_default">False</property>
                                         <property name="tooltip_text" translatable="yes">Select conversations</property>
                                         <property name="icon-name">selection-mode-symbolic</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child type="top">
+                                  <object class="GtkBox" id="conversation_list_large_title">
+                                    <property name="visible">False</property>
+                                    <property name="orientation">vertical</property>
+                                    <property name="margin-start">18</property>
+                                    <property name="margin-end">18</property>
+                                    <property name="margin-bottom">6</property>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label" bind-source="conversation_list_title" bind-property="title" bind-flags="sync-create"/>
+                                        <property name="xalign">0</property>
+                                        <property name="ellipsize">end</property>
+                                        <style>
+                                          <class name="title-2"/>
+                                        </style>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel" id="conversation_list_large_subtitle">
+                                        <property name="label" bind-source="conversation_list_title" bind-property="subtitle" bind-flags="sync-create"/>
+                                        <property name="xalign">0</property>
+                                        <property name="ellipsize">end</property>
+                                        <style>
+                                          <class name="dim-label"/>
+                                        </style>
                                       </object>
                                     </child>
                                   </object>
@@ -525,6 +579,10 @@
         <setter object="outer_view" property="collapsed">True</setter>
         <setter object="inner_view" property="collapsed">True</setter>
         <setter object="folder_drawer_button" property="visible">True</setter>
+        <setter object="compose_header_box" property="visible">False</setter>
+        <setter object="compose_floating_box" property="visible">True</setter>
+        <setter object="conversation_list_title" property="visible">False</setter>
+        <setter object="conversation_list_large_title" property="visible">True</setter>
         <setter object="conversation_viewer_actions_revealer" property="reveal-child">True</setter>
       </object>
     </child>

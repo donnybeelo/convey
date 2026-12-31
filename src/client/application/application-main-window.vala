@@ -335,6 +335,8 @@ public class Application.MainWindow :
     [GtkChild] private unowned Gtk.Box conversation_list_box;
     [GtkChild] private unowned Gtk.Revealer conversation_list_actions_revealer;
     [GtkChild] private unowned Gtk.Button compose_new_message_button;
+    [GtkChild] private unowned Gtk.Button compose_floating_button;
+    [GtkChild] private unowned Gtk.Label conversation_list_large_subtitle;
     [GtkChild] private unowned Gtk.Button selection_remove_button;
     [GtkChild] private unowned Components.ConversationActions conversation_list_actions;
     [GtkChild] private unowned Components.ConversationActions conversation_viewer_actions;
@@ -1720,6 +1722,17 @@ public class Application.MainWindow :
             "selection-mode-enabled",
             this.compose_new_message_button, "visible",
             SYNC_CREATE | INVERT_BOOLEAN
+        );
+        this.conversation_list_view.bind_property(
+            "selection-mode-enabled",
+            this.compose_floating_button, "visible",
+            SYNC_CREATE | INVERT_BOOLEAN
+        );
+        this.conversation_list_title.bind_property(
+            "subtitle",
+            this.conversation_list_large_subtitle, "visible",
+            SYNC_CREATE,
+            (b, from, ref to) => { to = from.get_string() != ""; return true; }
         );
         this.conversation_list_view.bind_property(
             "selection-mode-enabled",
