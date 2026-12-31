@@ -292,6 +292,8 @@ public class Application.Client : Adw.Application {
     }
 
 
+    internal bool start_controller { get; set; default = true; }
+
     public Client() {
         Object(
             application_id: Config.APP_ID,
@@ -390,10 +392,12 @@ public class Application.Client : Adw.Application {
         // application will exit when the async call to
         // ::create_controller next returns without having yet created
         // a window.
-        hold();
+        if (this.start_controller) {
+            hold();
 
-        // Finally, start the controller.
-        this.create_controller.begin();
+            // Finally, start the controller.
+            this.create_controller.begin();
+        }
     }
 
     public override int command_line(GLib.ApplicationCommandLine command_line) {
@@ -1266,6 +1270,9 @@ public class Application.Client : Adw.Application {
     }
 
     private void on_window_removed(Gtk.Window window) {
+        if (!this.start_controller) {
+            return;
+        }
         MainWindow? main = window as MainWindow;
         if (main != null) {
             this.controller.unregister_window(main);

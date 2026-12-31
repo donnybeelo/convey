@@ -63,6 +63,7 @@ int main(string[] args) {
     client.add_suite(new Application.CertificateManagerTest().steal_suite());
     client.add_suite(new Application.ClientTest().steal_suite());
     client.add_suite(new Application.ConfigurationTest().steal_suite());
+    client.add_suite(new Application.MainWindowTest().steal_suite());
     client.add_suite(new Components.WebViewTest().steal_suite());
     client.add_suite(new Components.ValidatorTest().steal_suite());
     // Keep this before the composer tests. Their OpenPGP key checks can

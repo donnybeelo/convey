@@ -522,15 +522,17 @@ public class Application.MainWindow :
         );
 
         // Add future and existing accounts to the main window
-        this.controller.account_available.connect(
-            on_account_available
-        );
-        this.controller.account_unavailable.connect(
-            on_account_unavailable
-        );
-        foreach (AccountContext context in
-                 this.controller.get_account_contexts()) {
-            add_account(context);
+        if (this.controller != null) {
+            this.controller.account_available.connect(
+                on_account_available
+            );
+            this.controller.account_unavailable.connect(
+                on_account_unavailable
+            );
+            foreach (AccountContext context in
+                     this.controller.get_account_contexts()) {
+                add_account(context);
+            }
         }
 
         this.offline_infobar = new Components.InfoBar(
@@ -1519,7 +1521,7 @@ public class Application.MainWindow :
         this.window_width = this.default_width;
         this.window_height = this.default_height;
 
-        if (this.application != null) {
+        if (this.controller != null) {
             this.controller.account_available.disconnect(
                 on_account_available
             );
@@ -2972,13 +2974,17 @@ public class Application.MainWindow :
     [GtkCallback]
     private void on_focus_enter(Gtk.EventControllerFocus controller) {
         set_shift_key_down(false);
-        application.controller.window_focus_in();
+        if (application.controller != null) {
+            application.controller.window_focus_in();
+        }
     }
 
     [GtkCallback]
     private void on_focus_leave(Gtk.EventControllerFocus controller) {
         set_shift_key_down(false);
-        application.controller.window_focus_out();
+        if (application.controller != null) {
+            application.controller.window_focus_out();
+        }
     }
 
     private void update_empty_message() {
