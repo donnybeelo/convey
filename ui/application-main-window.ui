@@ -268,8 +268,8 @@
               <property name="child">
               <object class="AdwNavigationSplitView" id="outer_view">
                 <property name="vexpand">True</property>
-                <property name="sidebar-width-fraction">0.42</property>
-                <property name="min-sidebar-width">560</property>
+                <property name="sidebar-width-fraction">0.53</property>
+                <property name="min-sidebar-width">360</property>
                 <property name="max-sidebar-width">900</property>
                 <property name="name">outer-split</property>
                 <signal name="notify::collapsed" handler="on_outer_view_changed"/>

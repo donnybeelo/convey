@@ -322,6 +322,9 @@ public class Application.MainWindow :
     private int default_max_sidebar_width;
     private double default_sidebar_width_fraction;
     private bool sidebar_dragged = false;
+    private const double SIDEBAR_BASE_WIDTH = 223;
+    private const double SIDEBAR_GROWTH = 0.3;
+
     private bool custom_sidebar_width = false;
     [GtkChild] private unowned Gtk.Widget folder_resize_handle;
     private double folder_drag_start_width;
@@ -3019,9 +3022,15 @@ public class Application.MainWindow :
     }
 
     public override void size_allocate(int width, int height, int baseline) {
-        if (this.custom_sidebar_width &&
-            this.outer_view.max_sidebar_width != width) {
-            this.outer_view.max_sidebar_width = width;
+        if (this.custom_sidebar_width) {
+            if (this.outer_view.max_sidebar_width != width) {
+                this.outer_view.max_sidebar_width = width;
+            }
+        } else if (width > 0) {
+            double fraction = (SIDEBAR_BASE_WIDTH + SIDEBAR_GROWTH * width) / width;
+            if (this.outer_view.sidebar_width_fraction != fraction) {
+                this.outer_view.sidebar_width_fraction = fraction;
+            }
         }
         base.size_allocate(width, height, baseline);
     }
