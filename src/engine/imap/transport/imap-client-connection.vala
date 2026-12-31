@@ -86,6 +86,7 @@ public class Convey.Imap.ClientConnection : BaseObject, Logging.Source {
     private TimeoutManager idle_timer;
 
     private GLib.Cancellable? open_cancellable = null;
+    private Nonblocking.Semaphore? send_loop_done = null;
 
 
     public virtual signal void sent_command(Command cmd) {
@@ -352,6 +353,7 @@ public class Convey.Imap.ClientConnection : BaseObject, Logging.Source {
 
         // Start this running in the "background", it will stop when
         // open_cancellable is cancelled
+        this.send_loop_done = new Nonblocking.Semaphore();
         this.send_loop.begin();
     }
 
@@ -360,6 +362,7 @@ public class Convey.Imap.ClientConnection : BaseObject, Logging.Source {
         // Cancel all current and pending commands because the
         // underlying streams are going away.
         this.open_cancellable.cancel();
+        yield this.send_loop_done.wait_async();
         foreach (Command sent in this.sent_queue) {
             debug("Cancelling sent command: %s", sent.to_brief_string());
             sent.disconnected("Connection channels closed");
@@ -431,6 +434,7 @@ public class Convey.Imap.ClientConnection : BaseObject, Logging.Source {
                 }
             }
         }
+        this.send_loop_done.blind_notify();
     }
 
     // Only ever call this from flush_commands, to ensure serial
