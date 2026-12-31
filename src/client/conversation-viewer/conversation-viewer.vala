@@ -130,6 +130,7 @@ public class ConversationViewer : Adw.Bin, Convey.BaseInterface {
                 composer, this.headerbar
             );
             this.current_composer = composer;
+            main_window.bind_narrow(composer.header, "narrow");
 
             ConversationList.View conversation_list = main_window.conversation_list_view;
             this.selection_while_composing = conversation_list.selected;

@@ -105,6 +105,7 @@ public class Composer.Editor : Gtk.Grid, Convey.BaseInterface {
     internal GLib.SimpleActionGroup actions = new GLib.SimpleActionGroup();
 
     [GtkChild] internal unowned Gtk.Button new_message_attach_button;
+    [GtkChild] internal unowned Gtk.Box close_buttons;
     [GtkChild] internal unowned Gtk.Box conversation_attach_buttons;
 
     private Application.Configuration config;

@@ -246,6 +246,18 @@
         <child>
           <object class="GtkActionBar">
             <child>
+              <object class="GtkBox" id="close_buttons">
+                <property name="visible">False</property>
+                <child>
+                  <object class="GtkButton">
+                    <property name="tooltip_text" translatable="yes">Discard and Close</property>
+                    <property name="action_name">win.discard</property>
+                    <property name="icon_name">user-trash-symbolic</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
               <object class="GtkBox" id="command_buttons">
                 <property name="orientation">horizontal</property>
                 <child>
@@ -299,7 +311,6 @@
             <child type="center">
               <object class="GtkLabel" id="info_label">
                 <property name="ellipsize">end</property>
-                <property name="width_chars">6</property>
                 <property name="xalign">0</property>
                 <style>
                   <class name="dim-label"/>

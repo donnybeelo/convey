@@ -18,6 +18,16 @@ public class Composer.Header : Adw.Bin {
         set { this.send_button.visible = value; }
     }
 
+    public bool narrow {
+        get { return this._narrow; }
+        set {
+            this._narrow = value;
+            this.discard_and_close_button.visible = !value;
+            set_detach_button_side();
+        }
+    }
+    private bool _narrow = false;
+
     private Application.Configuration config;
 
     private bool is_attached = true;
@@ -26,6 +36,7 @@ public class Composer.Header : Adw.Bin {
 
     [GtkChild] private unowned Gtk.Box detach_start;
     [GtkChild] private unowned Gtk.Box detach_end;
+    [GtkChild] private unowned Gtk.Button discard_and_close_button;
     [GtkChild] private unowned Gtk.Button recipients_button;
     [GtkChild] private unowned Gtk.Label recipients_label;
     [GtkChild] private unowned Gtk.Button save_and_close_button;
@@ -98,7 +109,9 @@ public class Composer.Header : Adw.Bin {
 
     private void set_detach_button_side() {
         if (this.is_attached) {
-            if (this.config.desktop_environment == UNITY) {
+            if (this.narrow) {
+                this.detach_start.visible = this.detach_end.visible = false;
+            } else if (this.config.desktop_environment == UNITY) {
                 this.detach_start.visible = false;
                 this.detach_end.visible = true;
             } else {

@@ -3,6 +3,7 @@
   <template class="ComposerHeader" parent="AdwBin">
     <property name="child">
       <object class="AdwHeaderBar" id="headerbar">
+        <property name="show-back-button">False</property>
         <child type="title">
           <object class="GtkBox">
             <property name="visible">False</property>

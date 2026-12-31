@@ -577,6 +577,9 @@ public class Composer.Widget : Adw.Bin, Convey.BaseInterface {
         // prefix for the headerbar.
         insert_action_group(Action.Window.GROUP_NAME, this.actions);
         this.header.headerbar.insert_action_group("cmh", this.actions);
+        this.header.bind_property(
+            "narrow", this.editor.close_buttons, "visible", SYNC_CREATE
+        );
         validate_send_button();
 
         load_entry_completions();
