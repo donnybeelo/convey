@@ -66,6 +66,7 @@ int main(string[] args) {
     engine.add_suite(new Convey.Imap.DeserializerTest().steal_suite());
     engine.add_suite(new Convey.Imap.ClientConnectionTest().steal_suite());
     engine.add_suite(new Convey.Imap.ClientSessionTest().steal_suite());
+    engine.add_suite(new Convey.Imap.AccountSessionTest().steal_suite());
 
     engine.add_suite(new Convey.ImapDB.AccountTest().steal_suite());
     engine.add_suite(new Convey.ImapDB.AttachmentTest().steal_suite());
