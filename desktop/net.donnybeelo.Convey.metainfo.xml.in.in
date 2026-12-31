@@ -50,15 +50,19 @@
   <screenshots>
     <screenshot type="default">
       <caption>Convey showing an inbox of conversations</caption>
-      <image>https://gitlab.gnome.org/donnybeelo/convey/-/raw/51.1/desktop/screenshots/main-window.png</image>
+      <image>https://gitlab.gnome.org/donnybeelo/convey/-/raw/51.1-1/desktop/screenshots/main-window.png</image>
     </screenshot>
     <screenshot>
       <caption>Convey displaying a conversation</caption>
-      <image>https://gitlab.gnome.org/donnybeelo/convey/-/raw/51.1/desktop/screenshots/conversation.png</image>
+      <image>https://gitlab.gnome.org/donnybeelo/convey/-/raw/51.1-1/desktop/screenshots/conversation.png</image>
     </screenshot>
     <screenshot>
       <caption>Convey showing the rich text composer</caption>
-      <image>https://gitlab.gnome.org/donnybeelo/convey/-/raw/51.1/desktop/screenshots/composer.png</image>
+      <image>https://gitlab.gnome.org/donnybeelo/convey/-/raw/51.1-1/desktop/screenshots/composer.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Convey showing an inbox on a phone</caption>
+      <image>https://gitlab.gnome.org/donnybeelo/convey/-/raw/51.1-1/desktop/screenshots/mobile.png</image>
     </screenshot>
   </screenshots>
 
@@ -76,6 +80,26 @@
   <translation type="gettext">convey</translation>
 
   <releases>
+    <release version="51.1-1" date="2026-12-31">
+      <description>
+        <p>Features:</p>
+        <ul>
+          <li>Show all three panes in narrower windows</li>
+          <li>The conversation list is wider by default and resizes with the window</li>
+          <li>A short divider between the conversation list and viewer headers</li>
+          <li>On phones, the compose button floats in the corner and the mailbox title sits below the header bar</li>
+        </ul>
+        <p>Bug fixes:</p>
+        <ul>
+          <li>Fix the composer not fitting on phones, and let it scroll</li>
+          <li>Fix the composer header not fitting at larger text sizes</li>
+          <li>Fix a crash replying to a message without recipients on phones</li>
+          <li>Hide the reply bar while composing</li>
+          <li>Return to the conversation list after closing the composer on phones</li>
+          <li>Fix a rare error when disconnecting after sending email</li>
+        </ul>
+      </description>
+    </release>
     <release version="51.1" date="2026-12-31">
       <description>
         <p>Features:</p>

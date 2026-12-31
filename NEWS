@@ -1,3 +1,21 @@
+Version 51.1-1
+~~~~~~~~~~~~~~
+Released: 2026-12-31
+
+Features:
+ * Show all three panes in narrower windows
+ * The conversation list is wider by default and resizes with the window
+ * A short divider between the conversation list and viewer headers
+ * On phones, the compose button floats in the corner and the mailbox title sits below the header bar
+
+Bug fixes:
+ * Fix the composer not fitting on phones, and let it scroll
+ * Fix the composer header not fitting at larger text sizes
+ * Fix a crash replying to a message without recipients on phones
+ * Hide the reply bar while composing
+ * Return to the conversation list after closing the composer on phones
+ * Fix a rare error when disconnecting after sending email
+
 Version 51.1
 ~~~~~~~~~~~~
 Released: 2026-12-31
