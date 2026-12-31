@@ -570,7 +570,7 @@
     <!-- 1st breakpoint: split folder/conversation list from conversation viewer -->
     <child>
       <object class="AdwBreakpoint">
-        <condition>max-width: 1000sp</condition>
+        <condition>max-width: 930sp</condition>
         <setter object="outer_view" property="collapsed">True</setter>
       </object>
     </child>
